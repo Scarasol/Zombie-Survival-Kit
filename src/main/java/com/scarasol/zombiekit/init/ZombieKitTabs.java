@@ -1,6 +1,8 @@
 package com.scarasol.zombiekit.init;
 
 import com.scarasol.zombiekit.ZombieKitMod;
+import com.scarasol.zombiekit.config.CommonConfig;
+import com.scarasol.zombiekit.item.Battery;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -55,8 +57,14 @@ public class ZombieKitTabs {
                                 flag.set(true);
                             if (item.get() == ZombieKitItems.DESERT_CAMOUFLAGE_DYE.get())
                                 flag.set(false);
-                            if (flag.get())
-                                output.accept(item.get());
+                            if (flag.get()) {
+                                if (item.get() == ZombieKitItems.BATTERY.get()) {
+                                    ItemStack battery = new ItemStack(item.get());
+                                    Battery.setEnergy(battery, CommonConfig.BATTERY_CAPACITY.get());
+                                    output.accept(battery);
+                                } else
+                                    output.accept(item.get());
+                            }
                         });
                     }).build());
 

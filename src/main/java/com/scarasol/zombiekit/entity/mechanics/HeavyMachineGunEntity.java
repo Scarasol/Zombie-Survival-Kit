@@ -1,5 +1,8 @@
 package com.scarasol.zombiekit.entity.mechanics;
 
+import com.scarasol.zombiekit.api.ThermalRegion;
+import com.scarasol.zombiekit.api.ThermalRegionProvider;
+
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.util.SonaMath;
 import com.scarasol.zombiekit.ZombieKitMod;
@@ -66,7 +69,9 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.List;
 import java.util.UUID;
 
-public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, FixedVehicle {
+public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, FixedVehicle, ThermalRegionProvider {
+    private static final EntityDataAccessor<Integer> BARREL_TEMPERATURE = SynchedEntityData.defineId(HeavyMachineGunEntity.class, EntityDataSerializers.INT);
+    private int flashUntil;
     public static final EntityDataAccessor<Boolean> SHOOT = SynchedEntityData.defineId(HeavyMachineGunEntity.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<Boolean> OVERLOAD = SynchedEntityData.defineId(HeavyMachineGunEntity.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(HeavyMachineGunEntity.class, EntityDataSerializers.STRING);
@@ -94,7 +99,10 @@ public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, Fixed
     @Override
     public void tick() {
         super.tick();
-        heat();
+        if (!level().isClientSide()) {
+            heat();
+            entityData.set(BARREL_TEMPERATURE, (int) Math.round(temperature));
+        }
         if (this.getVehicle() == null) {
             setYBodyRot(yBodyRotO);
         } else if (this.getVehicle() instanceof LivingEntity livingEntity) {
@@ -187,6 +195,7 @@ public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, Fixed
         super.readAdditionalSaveData(compoundTag);
         if (compoundTag.contains("Temperature")) {
             this.temperature = compoundTag.getDouble("Temperature");
+            entityData.set(BARREL_TEMPERATURE, (int) Math.round(temperature));
         }
         if (compoundTag.contains("Overload")) {
             this.setOverload(compoundTag.getBoolean("Overload"));
@@ -263,6 +272,7 @@ public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, Fixed
         GeoEntity.super.triggerAnim(controllerName, animName);
         if (level().isClientSide() && "procedureController".equals(controllerName) && "shoot".equals(animName)) {
             HeavyMachineGunRecoil.onFire(this);
+            flashUntil = tickCount + 3;
         }
     }
 
@@ -287,8 +297,15 @@ public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, Fixed
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(SHOOT, false);
+        this.entityData.define(BARREL_TEMPERATURE, 0);
         this.entityData.define(OVERLOAD, false);
         this.entityData.define(TEXTURE, "m2_machine_gun");
+    }
+
+    @Override
+    public Iterable<ThermalRegion> getThermalRegions() {
+        return List.of(new ThermalRegion(ThermalRegion.BARREL, entityData.get(BARREL_TEMPERATURE) / 100f),
+                new ThermalRegion(ThermalRegion.MUZZLE, (flashUntil - tickCount) / 3f));
     }
 
     public void setTexture(String texture) {

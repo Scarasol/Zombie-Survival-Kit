@@ -96,15 +96,17 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState blockState, VacuumPackagingMachineBlockEntity blockEntity) {
-        if (blockEntity.canPackage()) {
-            if (!blockEntity.energyStorage.consume(CommonConfig.VACUUM_POWER.get(), blockEntity.getItem(3)))
-                return;
+        boolean canPackage = blockEntity.canPackage();
+        boolean running = canPackage && blockEntity.energyStorage.consume(CommonConfig.VACUUM_POWER.get(), blockEntity.getItem(3));
+        var property = com.scarasol.zombiekit.block.VacuumPackagingMachineBlock.RUNNING;
+        if (blockState.getValue(property) != running) level.setBlock(pos, blockState.setValue(property, running), 2);
+        if (running) {
             blockEntity.vacuumPackagingTime = (blockEntity.vacuumPackagingTime + 1) % blockEntity.maxVacuumPackagingTime;
             if (blockEntity.vacuumPackagingTime == 0) {
                 blockEntity.packageFood();
             }
             blockEntity.setChanged();
-        }else {
+        }else if (!canPackage) {
             if (blockEntity.vacuumPackagingTime > 0) {
                 blockEntity.vacuumPackagingTime = 0;
                 blockEntity.setChanged();

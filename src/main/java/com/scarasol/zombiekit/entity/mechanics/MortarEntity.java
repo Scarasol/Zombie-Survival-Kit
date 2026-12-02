@@ -1,5 +1,8 @@
 package com.scarasol.zombiekit.entity.mechanics;
 
+import com.scarasol.zombiekit.api.ThermalRegion;
+import com.scarasol.zombiekit.api.ThermalRegionProvider;
+
 import com.scarasol.sona.util.SonaMath;
 import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.api.FixedVehicle;
@@ -64,7 +67,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public class MortarEntity extends Mechanics implements GeoEntity, FixedVehicle {
+public class MortarEntity extends Mechanics implements GeoEntity, FixedVehicle, ThermalRegionProvider {
+    private static final byte LAUNCH_FLASH = 70;
+    private static final ResourceLocation TUBE = ThermalRegion.id("head");
+    private int flashUntil;
+
+    @Override
+    public void handleEntityEvent(byte event) {
+        if (event == LAUNCH_FLASH) flashUntil = tickCount + 12;
+        else super.handleEntityEvent(event);
+    }
+
+    @Override
+    public Iterable<ThermalRegion> getThermalRegions() {
+        return java.util.List.of(new ThermalRegion(TUBE, (flashUntil - tickCount) / 12f));
+    }
 
     public static final EntityDataAccessor<Float> ANGLE = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Float> AZIMUTH = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.FLOAT);
@@ -411,6 +428,7 @@ public class MortarEntity extends Mechanics implements GeoEntity, FixedVehicle {
                 power = (float) (power + randomSource.nextGaussian() * 0.02);
             }
             this.launchTimestamp = serverLevel.getGameTime();
+            serverLevel.broadcastEntityEvent(this, LAUNCH_FLASH);
             serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(), ZombieKitSounds.mortar_launch.get(), SoundSource.PLAYERS, 2, 0);
             MortarShellEntity.shoot(serverLevel, this, x, y, z, serverLevel.getRandom(), power, currentSchedule, ((MortarShell)getShell()).getEffect());
             currentSchedule = null;

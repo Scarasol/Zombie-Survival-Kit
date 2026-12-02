@@ -134,8 +134,8 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
         }
 
         boolean running = blockEntity.generation > 0;
-        if (state.getValue(GeneratorBlock.RUNNING) != running)
-            level.setBlock(pos, state.setValue(GeneratorBlock.RUNNING, running), 3);
+        if (state.getValue(GeneratorBlock.RUNNING) != running || state.getValue(GeneratorBlock.ENABLED) != blockEntity.enabled)
+            level.setBlock(pos, state.setValue(GeneratorBlock.RUNNING, running).setValue(GeneratorBlock.ENABLED, blockEntity.enabled), 3);
     }
 
     private void generate() {

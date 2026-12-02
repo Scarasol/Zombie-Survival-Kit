@@ -73,6 +73,8 @@ public class OverlayEvent {
                     event.getGuiGraphics().blit(new ResourceLocation("zombiekit:textures/screens/exo/" + color + "/radar.png"), posX + 96, posY + 2, 0, 0, 8, 8, 8, 8);
                 }else if (ExoArmor.getRadar(itemStack) == 1) {
                     event.getGuiGraphics().blit(new ResourceLocation("zombiekit:textures/screens/exo/" + color + "/night_vision.png"), posX + 96, posY + 2, 0, 0, 8, 8, 8, 8);
+                }else if (ExoArmor.getRadar(itemStack) == 3) {
+                    event.getGuiGraphics().blit(new ResourceLocation("zombiekit:textures/screens/exo/" + color + "/thermal.png"), posX + 96, posY + 2, 0, 0, 8, 8, 8, 8);
                 }
 
                 if (ExoArmor.getFlyMode(itemStack)){

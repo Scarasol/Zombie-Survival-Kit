@@ -1,0 +1,17 @@
+{
+  "bones": {
+    "guan1": "barrel",
+    "guan2": "barrel",
+    "guan3": "barrel",
+    "guan4": "barrel",
+    "guan5": "barrel",
+    "guan6": "barrel",
+    "barrel1_illuminated": "barrel",
+    "barrel2_illuminated": "barrel",
+    "barrel3_illuminated": "barrel",
+    "barrel4_illuminated": "barrel",
+    "barrel5_illuminated": "barrel",
+    "barrel6_illuminated": "barrel",
+    "flare": "flash"
+  }
+}

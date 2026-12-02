@@ -1,5 +1,9 @@
 package com.scarasol.zombiekit.entity.mechanics;
 
+import com.scarasol.zombiekit.api.ThermalRegion;
+import com.scarasol.zombiekit.api.ThermalRegionProvider;
+import net.minecraft.resources.ResourceLocation;
+
 import com.scarasol.sona.configuration.CommonConfig;
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.zombiekit.api.UvLampLevel;
@@ -38,7 +42,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class UvLampEntity extends Mechanics{
+public class UvLampEntity extends Mechanics implements ThermalRegionProvider {
+    public static final ResourceLocation LAMP = ThermalRegion.id("lamp");
+
+    @Override
+    public Iterable<ThermalRegion> getThermalRegions() {
+        float heat = isLightswitch() && isAlive() ? 0.4f * Math.min(1f, getPower() / 25f) : 0;
+        return java.util.List.of(new ThermalRegion(LAMP, heat));
+    }
 
     public static final EntityDataAccessor<Boolean> hasBattery = SynchedEntityData.defineId(UvLampEntity.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<Integer> power =SynchedEntityData.defineId(UvLampEntity.class, EntityDataSerializers.INT);

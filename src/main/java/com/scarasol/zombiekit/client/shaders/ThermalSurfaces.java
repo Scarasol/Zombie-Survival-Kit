@@ -60,6 +60,7 @@ final class ThermalSurfaces implements AutoCloseable {
                 }
             }
         }
+        CompiledHeatFaces.reset(maskedBlocks);
     }
 
     boolean usesMask(BlockState state) {
@@ -82,16 +83,26 @@ final class ThermalSurfaces implements AutoCloseable {
     }
 
     void add(BlockState state, ClientLevel world, BlockPos pos, int heat) {
+        var faces = CompiledHeatFaces.get(state, pos);
+        if (faces != null) {
+            addFaces(faces, state, world, pos, heat, state.getOffset(world, pos));
+            return;
+        }
         var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
         ModelData initial = world.getModelDataManager().getAt(pos);
         ModelData data = model.getModelData(world, pos, state, initial == null ? ModelData.EMPTY : initial);
         Vec3 offset = state.getOffset(world, pos);
         long seed = state.getSeed(pos);
-        BlockSurfaceHeatProvider provider = state.getBlock() instanceof BlockSurfaceHeatProvider custom ? custom : null;
         for (int face = 0; face <= DIRECTIONS.length; face++) {
             Direction side = face == DIRECTIONS.length ? null : DIRECTIONS[face];
             random.setSeed(seed);
-            for (BakedQuad quad : model.getQuads(state, side, random, data, null)) {
+            addFaces(model.getQuads(state, side, random, data, null), state, world, pos, heat, offset);
+        }
+    }
+
+    private void addFaces(java.util.List<BakedQuad> faces, BlockState state, ClientLevel world, BlockPos pos, int heat, Vec3 offset) {
+        BlockSurfaceHeatProvider provider = state.getBlock() instanceof BlockSurfaceHeatProvider custom ? custom : null;
+        for (BakedQuad quad : faces) {
                 TextureAtlasSprite original = quad.getSprite();
                 TextureAtlasSprite mask;
                 int quadHeat = heat;
@@ -120,7 +131,6 @@ final class ThermalSurfaces implements AutoCloseable {
                                     (pos.getZ() & 15) + offset.z + Float.intBitsToFloat(vertices[i + 2]))
                             .uv(u, v).color(quadHeat, mask == original ? 255 : 0, provider != null ? 255 : 0, 255).endVertex();
                 }
-            }
         }
     }
 

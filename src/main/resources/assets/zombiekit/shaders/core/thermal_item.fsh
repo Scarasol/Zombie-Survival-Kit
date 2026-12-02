@@ -8,5 +8,5 @@ void main() {
     vec4 sprite = texture(Sampler0, texCoord0);
     if (sprite.a < 0.1) discard;
     float heat = mix(sprite.r, 1.0, vertexColor.g);
-    fragColor = vec4(sprite.rgb, heat * sprite.a * vertexColor.a);
+    fragColor = vec4(vec3(dot(sprite.rgb, vec3(0.299, 0.587, 0.114))), heat * sprite.a * vertexColor.a);
 }

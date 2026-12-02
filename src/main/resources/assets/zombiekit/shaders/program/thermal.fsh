@@ -11,6 +11,7 @@ uniform float HasHandDepth;
 uniform float Time;
 uniform vec4 ThermalSky;
 uniform float Daylight;
+uniform float ShaderPack;
 uniform sampler2D HeatAtlas;
 uniform sampler2D HeatDirectory;
 uniform mat4 InverseViewProjection;
@@ -39,7 +40,14 @@ float surfaceHeat() {
     vec3 normal = abs(cross(dFdx(relative), dFdy(relative)));
     vec3 axis = step(max(normal.yzx, normal.zxy), normal);
     float bias = 8.0 * abs(InverseViewProjection[2].w / point.w) / 16777215.0;
-    vec3 inset = sign(relative) * min(vec3(0.35), 0.003 + abs(relative) * bias);
+    vec3 uncertainty = 0.003 + abs(relative) * bias;
+    if (ShaderPack > 0.5) {
+        // The pack can jitter its depth samples by half a pixel in either direction.
+        vec2 size = vec2(textureSize(WorldDepth, 0));
+        uncertainty += (abs(InverseViewProjection[0].xyz) / size.x
+                      + abs(InverseViewProjection[1].xyz) / size.y) / point.w;
+    }
+    vec3 inset = sign(relative) * min(vec3(0.35), uncertainty);
     vec3 voxel = floor(CameraInSection + relative + axis * inset);
     vec3 section = floor(voxel / 16.0);
     ivec2 size = textureSize(HeatDirectory, 0);
@@ -71,17 +79,15 @@ float skyGray(float detail) {
 
 void main() {
     float detail = luma(texture(DiffuseSampler, texCoord).rgb);
-    // World and hand use a neutral lightmap. Detail is bounded material contrast.
-    float gray = mix(25.0 + 18.0 * Daylight, 72.0 + 28.0 * Daylight, detail) / 255.0;
-    bool foreground = HasHandDepth > 0.5 && texture(HandDepth, texCoord).r < 1.0;
-    if (foreground && HasHeldHeat > 0.5) {
-        float z = texture(HandDepth, texCoord).r;
-        float itemZ = texture(HeldDepth, texCoord).r;
-        if (itemZ <= z + 0.000002) {
-            vec4 item = texture(HeldHeat, texCoord);
-            gray = mix(gray, mix(126.0, 180.0, luma(item.rgb)) / 255.0, item.a);
-        }
-    } else if (!foreground) {
+    float handZ = texture(HandDepth, texCoord).r;
+    bool foreground = HasHandDepth > 0.5 && handZ < 1.0;
+    float ambientDetail = detail;
+    if (!foreground && ShaderPack > 0.5) {
+        // Pack output already includes exposure. Lift shadows before applying the thermal day/night range.
+        ambientDetail = (detail + 0.025) / (detail + mix(0.20, 0.45, Daylight));
+    }
+    float gray = mix(25.0 + 18.0 * Daylight, 72.0 + 28.0 * Daylight, ambientDetail) / 255.0;
+    if (!foreground) {
         if (texture(WorldDepth, texCoord).r >= 1.0) gray = skyGray(detail);
         vec2 surface = texture(SurfaceMask, texCoord).rg;
         float heat = max(surfaceHeat(), max(surface.r, surface.g));
@@ -94,6 +100,21 @@ void main() {
         if (HasParticleVeil > 0.5) {
             vec4 veil = texture(ParticleVeil, texCoord);
             gray = mix(gray, (100.0 + 28.0 * luma(veil.rgb)) / 255.0, 0.30 * veil.a);
+        }
+    }
+    if (HasHandDepth > 0.5 && HasHeldHeat > 0.5) {
+        vec4 item = texture(HeldHeat, texCoord);
+        float itemZ = texture(HeldDepth, texCoord).r;
+        if (item.a > 0.0 && itemZ < 1.0 && itemZ <= handZ + 0.000002) {
+            if (item.b - item.g > 0.99) {
+                // Translucent muzzle flashes do not write hand depth outside the gun.
+                gray = mix(gray, mix(215.0, 250.0, item.r) / 255.0, item.a);
+            } else if (foreground && item.g - item.b > 0.99) {
+                float heat = item.a * (2.0 - item.a);
+                gray = mix(gray, mix(198.0, 224.0, item.r) / 255.0, heat);
+            } else if (foreground) {
+                gray = mix(gray, mix(126.0, 180.0, luma(item.rgb)) / 255.0, item.a);
+            }
         }
     }
     float scan = sin(6.2831853 * (gl_FragCoord.y / 30.0 - Time));

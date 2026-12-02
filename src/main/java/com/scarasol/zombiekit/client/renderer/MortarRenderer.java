@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class MortarRenderer extends GeoEntityRenderer<MortarEntity> {
+public class MortarRenderer extends ThermalGeoRenderer<MortarEntity> {
     public MortarRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new MortarModel());
         this.shadowRadius = 0.5f;

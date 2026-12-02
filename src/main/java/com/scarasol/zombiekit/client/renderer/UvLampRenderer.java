@@ -8,15 +8,25 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-public class UvLampRenderer extends MobRenderer<UvLampEntity, UVlampModel<UvLampEntity>> {
+public class UvLampRenderer extends ThermalMachineRenderer<UvLampEntity, UVlampModel<UvLampEntity>> {
+    private static final ResourceLocation LAMP_MASK = new ResourceLocation("zombiekit", "textures/entities/uv_lamp_heat.png");
     public UvLampRenderer(EntityRendererProvider.Context context) {
         super(context, new UVlampModel(context.bakeLayer(UVlampModel.LAYER_LOCATION)), 0.5f);
     }
 
     @Override
-    public void render(UvLampEntity entityIn, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
+    protected void scale(UvLampEntity entity, PoseStack poseStack, float tick) {
         poseStack.scale(1.2f, 1.2f, 1.2f);
-        super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+    }
+
+    @Override
+    protected ResourceLocation thermalRegion() {
+        return UvLampEntity.LAMP;
+    }
+
+    @Override
+    protected net.minecraft.client.renderer.RenderType thermalMaterial(UvLampEntity entity) {
+        return com.scarasol.zombiekit.api.client.ThermalEntityMaterial.mask(LAMP_MASK);
     }
 
 

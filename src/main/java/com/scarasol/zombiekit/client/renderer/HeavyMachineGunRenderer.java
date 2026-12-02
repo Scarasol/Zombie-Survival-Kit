@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class HeavyMachineGunRenderer extends GeoEntityRenderer<HeavyMachineGunEntity> {
+public class HeavyMachineGunRenderer extends ThermalGeoRenderer<HeavyMachineGunEntity> {
     public HeavyMachineGunRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager, new HeavyMachineGunModel());
         this.shadowRadius = 0.5f;

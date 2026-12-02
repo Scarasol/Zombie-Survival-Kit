@@ -37,13 +37,14 @@ import org.jetbrains.annotations.Nullable;
 public class GeneratorBlock extends BaseEntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final BooleanProperty ENABLED = BooleanProperty.create("enabled");
     public static final BooleanProperty RUNNING = BooleanProperty.create("running");
     private static final VoxelShape NORTH_SOUTH = box(0, 0, 2, 16, 13, 14);
     private static final VoxelShape EAST_WEST = box(2, 0, 0, 14, 13, 16);
 
     public GeneratorBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RUNNING, false));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ENABLED, false).setValue(RUNNING, false));
     }
 
     @Override
@@ -58,7 +59,7 @@ public class GeneratorBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, RUNNING);
+        builder.add(FACING, ENABLED, RUNNING);
     }
 
     @Override

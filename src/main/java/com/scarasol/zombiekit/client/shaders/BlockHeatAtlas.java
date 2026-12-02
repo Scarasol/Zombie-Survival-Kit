@@ -35,6 +35,8 @@ final class BlockHeatAtlas implements AutoCloseable {
     private DynamicTexture texture = new DynamicTexture(WIDTH, 16, true);
     private DynamicTexture directory;
     private final Map<Long, Integer> tiles = new HashMap<>();
+    private final Map<Long, java.util.List<BlockPos>> surfacePositions = new HashMap<>();
+    private final Set<Long> surfaceUpdates = new java.util.LinkedHashSet<>();
     private final ArrayDeque<Integer> freeTiles = new ArrayDeque<>();
     private final Set<Long> chunks = new HashSet<>();
     private TreeSet<Long> pending = new TreeSet<>();
@@ -58,6 +60,8 @@ final class BlockHeatAtlas implements AutoCloseable {
     }
 
     private void discard(long key) {
+        surfacePositions.remove(key);
+        surfaceUpdates.remove(key);
         surfaces.remove(key);
         Integer tile = tiles.remove(key);
         if (tile != null) {
@@ -68,11 +72,19 @@ final class BlockHeatAtlas implements AutoCloseable {
     }
 
     void changed(ClientLevel level, BlockPos pos) {
+        CompiledHeatFaces.invalidate(SectionPos.asLong(pos));
         if (level == world && !level.isOutsideBuildHeight(pos) && chunks.contains(ChunkPos.asLong(pos))) {
             long key = SectionPos.asLong(pos);
             discard(key);
             pending.add(key);
         }
+    }
+
+    boolean refresh(ClientLevel level, BlockPos pos) {
+        if (level != world || !chunks.contains(ChunkPos.asLong(pos))) return false;
+        long section = SectionPos.asLong(pos);
+        if (surfacePositions.containsKey(section)) surfaceUpdates.add(section);
+        return true;
     }
 
     void invalidate() {
@@ -82,7 +94,9 @@ final class BlockHeatAtlas implements AutoCloseable {
 
     private void forgetChunk(int x, int z) {
         for (int y = world.getMinSection(); y < world.getMaxSection(); y++) {
-            discard(SectionPos.asLong(x, y, z));
+            long key = SectionPos.asLong(x, y, z);
+            CompiledHeatFaces.invalidate(key);
+            discard(key);
         }
     }
 
@@ -112,6 +126,9 @@ final class BlockHeatAtlas implements AutoCloseable {
         boolean horizontal = resize || center.x() != next.x() || center.z() != next.z();
         if (resize) {
             surfaces.close();
+            surfacePositions.clear();
+            surfaceUpdates.clear();
+            CompiledHeatFaces.clearVisible();
             tiles.clear();
             freeTiles.clear();
             nextTile = 0;
@@ -166,6 +183,20 @@ final class BlockHeatAtlas implements AutoCloseable {
             directory.upload();
             directoryDirty = false;
         }
+        var updates = surfaceUpdates.iterator();
+        while (updates.hasNext() && System.nanoTime() - start < UPDATE_BUDGET_NS) {
+            long key = updates.next();
+            updates.remove();
+            surfaces.remove(key);
+            surfaces.begin();
+            for (BlockPos pos : surfacePositions.get(key)) {
+                cursor.set(pos);
+                var state = world.getBlockState(pos);
+                int heat = heatValue(state);
+                if (heat > 0) surfaces.add(state, world, pos, heat);
+            }
+            surfaces.finish(key);
+        }
         int grid = radius * 2 + 1;
         effect.safeGetUniform("CameraInSection").set((float) (camera.x - center.minBlockX()),
                 (float) (camera.y - center.minBlockY()), (float) (camera.z - center.minBlockZ()));
@@ -185,6 +216,7 @@ final class BlockHeatAtlas implements AutoCloseable {
                     cursor.set(pos.minBlockX() + x, pos.minBlockY() + y, pos.minBlockZ() + z);
                     int heat = heatValue(state);
                     if (heat != 0 && surfaces.usesMask(state)) {
+                        surfacePositions.computeIfAbsent(key, ignored -> new java.util.ArrayList<>()).add(cursor.immutable());
                         surfaces.add(state, world, cursor, heat);
                         heat = 0;
                     }
@@ -220,6 +252,8 @@ final class BlockHeatAtlas implements AutoCloseable {
 
     private int heatValue(BlockState state) {
         if (state.is(ZombieKitTags.THERMAL_BLOCK_BLACKLIST)) return 0;
+        Integer configured = BlockHeatRules.get(state);
+        if (configured != null) return configured;
         int emission = state.getBlock() instanceof BlockHeatProvider special
                 ? special.getBlockHeat(state, world, cursor) : state.getLightEmission(world, cursor);
         return Mth.clamp(emission, 0, 15) * 17;

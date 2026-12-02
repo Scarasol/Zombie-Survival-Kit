@@ -175,6 +175,7 @@
   "item.zombiekit.exo.no_power": "No Power",
   "item.zombiekit.exo.no_reactive_armor": "This mode can't enable reactive armor",
   "item.zombiekit.exo.radar_night_vision": "Vision Mode: Night Vision",
+  "item.zombiekit.exo.radar_thermal": "Vision Mode: Thermal Imaging",
   "item.zombiekit.exo.radar_off": "Vision Mode: Off",
   "item.zombiekit.exo.radar_on": "Vision Mode: Bio-Radar",
   "item.zombiekit.exo.reactive_armor_off": "Reactive Armor Closed",

@@ -1,6 +1,11 @@
 package com.scarasol.zombiekit.entity.mechanics;
 
 import com.scarasol.sona.init.SonaMobEffects;
+import com.scarasol.zombiekit.api.ThermalRegion;
+import com.scarasol.zombiekit.api.ThermalRegionProvider;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import com.scarasol.zombiekit.init.ZombieKitEntities;
 import com.scarasol.zombiekit.init.ZombieKitItems;
 import net.minecraft.core.BlockPos;
@@ -35,7 +40,20 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.*;
 
-public class DroneEntity extends Mechanics{
+public class DroneEntity extends Mechanics implements ThermalRegionProvider {
+    private static final EntityDataAccessor<Boolean> ATTACKING = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ATTACKING, false);
+    }
+
+    @Override
+    public Iterable<ThermalRegion> getThermalRegions() {
+        float heat = isAlive() && isNoGravity() ? (entityData.get(ATTACKING) ? 0.55f : 0.35f) : 0;
+        return List.of(new ThermalRegion(ThermalRegion.WHOLE, heat));
+    }
     protected BlockPos hoverPlace;
     private boolean hover = false;
     private boolean enemy = false;
@@ -101,6 +119,7 @@ public class DroneEntity extends Mechanics{
 
     @Override
     public void tick() {
+        if (!level().isClientSide()) entityData.set(ATTACKING, getTarget() != null && getTarget().isAlive());
         if (getTarget() == null && isNoGravity()) {
             this.level().playSound(null, this, ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("zombiekit:drone_idle")), SoundSource.HOSTILE, 0.05F, 1F);
             if (hoverPlace == null){

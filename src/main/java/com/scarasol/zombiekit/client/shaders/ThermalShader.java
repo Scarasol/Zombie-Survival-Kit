@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.api.client.ThermalEntityRenderer;
 import com.scarasol.zombiekit.init.ZombieKitTags;
+import com.scarasol.zombiekit.item.armor.ExoArmor;
 import com.scarasol.zombiekit.mixin.EntityShadowAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -46,6 +47,7 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -55,18 +57,24 @@ public final class ThermalShader {
     private static final ResourceLocation EFFECT = new ResourceLocation("zombiekit", "shaders/post/thermal.json");
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Matrix4f inverseViewProjection = new Matrix4f();
-    private static boolean active = true;
+    private static boolean active;
+    private static boolean exoActive;
     private static boolean seeThroughWalls;
     private static boolean failed;
     private static boolean frameReady;
     private static boolean handHeatDrawn;
+    private static LivingEntity gunHolder;
     private static final MultiBufferSource.BufferSource handBuffers = MultiBufferSource.immediate(new BufferBuilder(1024));
     private static boolean renderingEntities;
     private static boolean renderingMaterials;
+    private static boolean shaderPack;
+    private static boolean drawingShaderPackHand;
+    private static RenderLevelStageEvent pendingWorld;
     private static boolean hasParticleVeil;
     private static boolean renderingParticleVeil;
     private static int previousLightTexture;
     static ShaderInstance surfaceShader;
+    private static ShaderInstance fireOverlayShader;
     private static HeatChain chain;
     private static BlockHeatAtlas atlas;
     private static int width;
@@ -111,11 +119,68 @@ public final class ThermalShader {
     }
 
     public static boolean isActive() {
-        return active && !failed;
+        return (active || exoActive) && !failed;
     }
 
     public static boolean isRenderingEntities() {
         return renderingEntities;
+    }
+
+    public static boolean rendersShaderPackHand() {
+        return renderingMaterials && shaderPack;
+    }
+
+    public static boolean isDrawingShaderPackHand() {
+        return drawingShaderPackHand;
+    }
+
+    public static void drawShaderPackHand(PoseStack pose, float tick) {
+        if (!rendersShaderPackHand()) return;
+        var mc = Minecraft.getInstance();
+        drawingShaderPackHand = true;
+        try {
+            mc.gameRenderer.itemInHandRenderer.renderHandsWithItems(tick, pose, mc.renderBuffers().bufferSource(),
+                    mc.player, mc.getEntityRenderDispatcher().getPackedLightCoords(mc.player, tick));
+        } finally {
+            drawingShaderPackHand = false;
+        }
+    }
+
+    private static final class ShaderPacks {
+        static boolean active() {
+            return net.irisshaders.iris.api.v0.IrisApi.getInstance().isShaderPackInUse();
+        }
+    }
+
+    public static boolean drawingGun(ItemDisplayContext context) {
+        return renderingMaterials && ((frameReady && context.firstPerson()) || (renderingEntities &&
+                (context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)));
+    }
+
+    public static LivingEntity gunHolder() {
+        return gunHolder != null ? gunHolder : Minecraft.getInstance().player;
+    }
+
+    public static void drawGun(ItemDisplayContext context, java.util.function.Consumer<MultiBufferSource> draw) {
+        if (!drawingGun(context)) return;
+        var mc = Minecraft.getInstance();
+        if (renderingEntities) {
+            draw.accept(mc.renderBuffers().bufferSource());
+            return;
+        }
+        RenderTarget hand = chain.getTempTarget("held_item_heat");
+        try {
+            if (!handHeatDrawn) {
+                hand.setClearColor(0, 0, 0, 0);
+                hand.clear(Minecraft.ON_OSX);
+            }
+            hand.bindWrite(true);
+            handHeatDrawn = true;
+            draw.accept(handBuffers);
+            handBuffers.endBatch();
+        } finally {
+            mc.getMainRenderTarget().bindWrite(true);
+        }
     }
 
     public static boolean shouldDrawParticle(boolean blocksVision) {
@@ -124,6 +189,7 @@ public final class ThermalShader {
     }
 
     private static void reset() {
+        CompiledHeatFaces.reset(java.util.Set.of());
         endMaterialPass();
         frameReady = false;
         failed = false;
@@ -143,18 +209,31 @@ public final class ThermalShader {
         public static void registerShaders(RegisterShadersEvent event) throws IOException {
             event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(ZombieKitMod.MODID,
                     "thermal_surface"), DefaultVertexFormat.POSITION_TEX_COLOR), shader -> surfaceShader = shader);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(ZombieKitMod.MODID,
+                    "thermal_fire_overlay"), DefaultVertexFormat.POSITION_COLOR_TEX), shader -> fireOverlayShader = shader);
         }
 
         @SubscribeEvent
         public static void register(RegisterClientReloadListenersEvent event) {
             event.registerReloadListener((ResourceManagerReloadListener) manager -> reset());
+            event.registerReloadListener((ResourceManagerReloadListener) GunHeatMapping::reload);
+            event.registerReloadListener((ResourceManagerReloadListener) BlockHeatRules::reload);
+            if (ModList.get().isLoaded("tacz")) TaczHeat.register();
         }
     }
 
     public static void beginMaterialPass() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean enabled = mc.player != null && ExoArmor.isVisionModeActive(mc.player, 3);
+        if (exoActive != enabled) {
+            exoActive = enabled;
+            if (!active) reset();
+        }
+        pendingWorld = null;
+        shaderPack = isActive() && ModList.get().isLoaded("oculus") && ShaderPacks.active();
         handHeatDrawn = false;
         hasParticleVeil = false;
-        Minecraft mc = Minecraft.getInstance();
+        EntityHeatGeometry.begin(isActive() && mc.level != null && !shaderPack);
         if (!isActive() || mc.level == null) {
             return;
         }
@@ -196,6 +275,7 @@ public final class ThermalShader {
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ClientLevel) {
+            exoActive = false;
             reset();
         }
     }
@@ -220,6 +300,11 @@ public final class ThermalShader {
         if (atlas != null) {
             atlas.changed(level, pos);
         }
+    }
+
+    static boolean refreshCompiledSection(BlockPos pos) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return atlas != null && level != null && atlas.refresh(level, pos);
     }
 
     @SubscribeEvent
@@ -258,39 +343,52 @@ public final class ThermalShader {
         if (mc.level == null) {
             return;
         }
-        try {
+        if (shaderPack) {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-                frameReady = false;
-                RenderTarget main = mc.getMainRenderTarget();
-                RenderTarget terrain = chain.getTempTarget("world_depth");
-                terrain.setClearColor(0, 0, 0, 0);
-                terrain.clear(Minecraft.ON_OSX);
-                copyDepth(main, terrain);
-                Vec3 camera = event.getCamera().getPosition();
-                EffectInstance effect = chain.heatPass.getEffect();
-                inverseViewProjection.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
-                effect.safeGetUniform("InverseViewProjection").set(inverseViewProjection);
-                float tick = event.getPartialTick();
-                float sunAngle = mc.level.getSunAngle(tick);
-                float sunHeight = Mth.cos(sunAngle);
-                boolean normalSky = mc.level.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL;
-                boolean sky = normalSky && event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE;
-                float rain = mc.level.getRainLevel(tick);
-                float weatherScale = (1.0F - 0.5F * rain) * (1.0F - mc.level.getThunderLevel(tick));
-                effect.safeGetUniform("Daylight").set(normalSky ? daylight(mc.level.getDayTime()) * weatherScale : 0.0F);
-                effect.safeGetUniform("ThermalSky").set(-Mth.sin(sunAngle), sunHeight,
-                        1.0F - rain, sky ? 1.0F : 0.0F);
-                atlas.prepare(mc.level, camera, effect);
-                terrain.bindWrite(true);
-                atlas.surfaces.draw(camera, event.getPoseStack().last().pose(), event.getProjectionMatrix(),
-                        event.getFrustum(), main.getDepthTextureId());
-                renderEntities(mc, event, camera);
-                effect.safeGetUniform("HasParticleVeil").set(hasParticleVeil ? 1.0F : 0.0F);
-                if (hasParticleVeil) {
-                    drawParticleVeil(mc, event);
-                }
-                frameReady = true;
+                pendingWorld = event;
+                return;
             }
+            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || pendingWorld == null) return;
+            // AFTER_LEVEL carries the projection stack. Keep the world's actual view pose.
+            event = pendingWorld;
+            pendingWorld = null;
+        } else if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            return;
+        }
+        try {
+            frameReady = false;
+            RenderTarget main = mc.getMainRenderTarget();
+            RenderTarget terrain = chain.getTempTarget("world_depth");
+            terrain.setClearColor(0, 0, 0, 0);
+            terrain.clear(Minecraft.ON_OSX);
+            copyDepth(main, terrain);
+            Vec3 camera = event.getCamera().getPosition();
+            EffectInstance effect = chain.heatPass.getEffect();
+            inverseViewProjection.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
+            effect.safeGetUniform("InverseViewProjection").set(inverseViewProjection);
+            float tick = event.getPartialTick();
+            float sunAngle = mc.level.getSunAngle(tick);
+            float sunHeight = Mth.cos(sunAngle);
+            boolean normalSky = mc.level.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL;
+            boolean sky = normalSky && event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE;
+            float rain = mc.level.getRainLevel(tick);
+            float weatherScale = (1.0F - 0.5F * rain) * (1.0F - mc.level.getThunderLevel(tick));
+            effect.safeGetUniform("Daylight").set(normalSky ? daylight(mc.level.getDayTime()) * weatherScale : 0.0F);
+            effect.safeGetUniform("ShaderPack").set(shaderPack ? 1.0F : 0.0F);
+            effect.safeGetUniform("ThermalSky").set(-Mth.sin(sunAngle), sunHeight,
+                    1.0F - rain, sky ? 1.0F : 0.0F);
+            atlas.prepare(mc.level, camera, effect);
+            terrain.bindWrite(true);
+            surfaceShader.safeGetUniform("DepthSlope").set(shaderPack ? 1.0F : 0.125F);
+            atlas.surfaces.draw(camera, event.getPoseStack().last().pose(), event.getProjectionMatrix(),
+                    event.getFrustum(), main.getDepthTextureId());
+            renderEntities(mc, event, camera);
+            effect.safeGetUniform("HasParticleVeil").set(hasParticleVeil ? 1.0F : 0.0F);
+            if (hasParticleVeil) {
+                drawParticleVeil(mc, event);
+            }
+            frameReady = true;
+            if (shaderPack) RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         } catch (Exception e) {
             disableOnError(e);
             mc.getMainRenderTarget().bindWrite(true);
@@ -324,8 +422,19 @@ public final class ThermalShader {
         if (stack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST)) return thirdPerson;
         BlockItem block = stack.getItem() instanceof BlockItem item ? item : null;
         var custom = HeldItemHeat.renderer(stack, model);
+        if (custom == null && thirdPerson && ModList.get().isLoaded("tacz") && TaczHeat.thirdPerson(stack, holder, context, pose, buffers)) return true;
+        if (custom == null && thirdPerson && ModList.get().isLoaded("superbwarfare")) {
+            LivingEntity previous = gunHolder;
+            try {
+                gunHolder = holder;
+                if (WarfareGunHeat.thirdPerson(stack, context, pose)) return true;
+            } finally {
+                gunHolder = previous;
+            }
+        }
+        var regions = custom == null && !model.isCustomRenderer() ? HeldItemHeat.regions(stack, holder, context) : null;
         int heat = 0;
-        if (custom == null) {
+        if (custom == null && regions == null) {
             if (block == null || model.isCustomRenderer()) return false;
             heat = Mth.clamp(block.getBlock().defaultBlockState().getLightEmission(holder.level(), holder.blockPosition()), 0, 15);
             if (heat == 0) return false;
@@ -345,7 +454,8 @@ public final class ThermalShader {
             if (custom != null) {
                 custom.renderThermal(stack, holder, context, mc.getFrameTime(), pose, buffers);
             } else {
-                HeldItemHeat.drawBlock(stack, block, heat, context, pose, buffers, model, atlas.surfaces);
+                HeldItemHeat.drawBlock(stack, block, heat, context, pose, buffers, model, atlas.surfaces,
+                        regions == null ? null : regions.getThermalRegions());
             }
             if (!thirdPerson) handBuffers.endBatch();
         } finally {
@@ -353,6 +463,13 @@ public final class ThermalShader {
             if (!thirdPerson) mc.getMainRenderTarget().bindWrite(true);
         }
         return thirdPerson;
+    }
+
+    public static ShaderInstance fireOverlay(ShaderInstance original) {
+        if (!frameReady || !renderingMaterials || fireOverlayShader == null) return original;
+        // Vanilla draws fire last, over both hands, without writing depth.
+        finishFrame(Minecraft.getInstance().getFrameTime(), true);
+        return isActive() ? fireOverlayShader : original;
     }
 
     public static void finishFrame(float partialTick, boolean hasHandDepth) {
@@ -379,7 +496,7 @@ public final class ThermalShader {
         LOGGER.error("Thermal effect disabled until reload or reactivation", e);
     }
 
-    private static void copyDepth(RenderTarget main, RenderTarget target) {
+    static void copyDepth(RenderTarget main, RenderTarget target) {
         if (main.isStencilEnabled() && !target.isStencilEnabled()) {
             target.enableStencil();
         }
@@ -408,17 +525,20 @@ public final class ThermalShader {
         RenderTarget target = chain.getTempTarget("thermal_entity_buffer");
         target.setClearColor(0, 0, 0, 0);
         target.clear(Minecraft.ON_OSX);
-        if (!seeThroughWalls) {
-            copyDepth(main, target);
-        }
+        if (!seeThroughWalls && main.isStencilEnabled() && !target.isStencilEnabled()) target.enableStencil();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         boolean shadow = ((EntityShadowAccessor) dispatcher).zombiekit$shouldRenderShadow();
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         try {
             target.bindWrite(true);
+            boolean depthReady = EntityHeatGeometry.draw(main, target, seeThroughWalls);
             dispatcher.setRenderShadow(false);
             renderingEntities = true;
+            if (shaderPack) {
+                RenderSystem.enablePolygonOffset();
+                RenderSystem.polygonOffset(-1.0F, -2.0F);
+            }
             MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
             float tick = event.getPartialTick();
             for (Entity entity : mc.level.entitiesForRendering()) {
@@ -431,11 +551,23 @@ public final class ThermalShader {
                 if (!dispatcher.shouldRender(entity, event.getFrustum(), camera.x, camera.y, camera.z)) {
                     continue;
                 }
+                if (EntityHeatGeometry.has(entity)) continue;
+                if (!depthReady && !seeThroughWalls) {
+                    copyDepth(main, target);
+                    target.bindWrite(true);
+                    depthReady = true;
+                }
+                EntityHeatGeometry.fallback++;
                 drawEntityHeat(entity, dispatcher, camera, tick, pose, buffers);
             }
             buffers.endBatch();
         } finally {
+            if (shaderPack) {
+                RenderSystem.polygonOffset(0, 0);
+                RenderSystem.disablePolygonOffset();
+            }
             renderingEntities = false;
+            EntityHeatGeometry.end();
             dispatcher.setRenderShadow(shadow);
             pose.popPose();
             main.bindWrite(true);

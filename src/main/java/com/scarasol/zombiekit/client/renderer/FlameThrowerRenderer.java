@@ -5,6 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.scarasol.zombiekit.item.weapon.Flamethrower;
+import com.scarasol.zombiekit.client.shaders.GunFlash;
+import com.scarasol.zombiekit.client.shaders.ThermalShader;
+import com.scarasol.zombiekit.init.ZombieKitTags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -28,6 +31,27 @@ public class FlameThrowerRenderer extends ZombieKitGeoItemRenderer<Flamethrower>
     }
 
     private static final float SCALE_RECIPROCAL = 1.0f / 16.0f;
+
+    @Override
+    public void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay,
+                                  float red, float green, float blue, float alpha) {
+        if (renderPerspective != null && ThermalShader.drawingGun(renderPerspective)) {
+            if ("bone2".equals(bone.getName()) && currentItemStack.getItem() instanceof Flamethrower item
+                    && !currentItemStack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST) && item.getUsing(currentItemStack)
+                    && item.getPressure(currentItemStack) > 0 && item.getCanister(currentItemStack) != null) {
+                pose.pushPose();
+                try {
+                    // Local muzzle position in the animated barrel bone, in model pixels.
+                    pose.translate(0.3f / 16, 6.75f / 16, -22.65f / 16);
+                    ThermalShader.drawGun(renderPerspective, buffers -> GunFlash.draw(pose, buffers, 1, renderPerspective.firstPerson()));
+                } finally {
+                    pose.popPose();
+                }
+            }
+            if (ThermalShader.isRenderingEntities()) return;
+        }
+        super.renderCubesOfBone(pose, bone, buffer, light, overlay, red, green, blue, alpha);
+    }
     protected MultiBufferSource currentBuffer;
     protected RenderType renderType;
     public static ItemDisplayContext transformType;

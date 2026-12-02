@@ -117,9 +117,8 @@ public class ExoArmor extends ArmorItem {
         }
         int radar = getRadar(itemStack);
         if (radar > 0) {
-            if (radar == 1)
-                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 210, 0, false, false));
-            if (serverLevel.getGameTime() % (480 / radar) == 0)
+            int interval = radar == 2 ? 240 : 480;
+            if (serverLevel.getGameTime() % interval == 0)
                 addPower(itemStack, -1);
         }
 
@@ -218,18 +217,17 @@ public class ExoArmor extends ArmorItem {
 
             }
         } else if (mode == 4) {
-            int radar = getRadar(chest);
-            if (radar == 2) {
-                livingEntity.displayClientMessage(Component.translatable("item.zombiekit.exo.radar_off"), true);
-            } else if (radar == 1) {
-                livingEntity.displayClientMessage(Component.translatable("item.zombiekit.exo.radar_on"), true);
+            int radar = (getRadar(chest) + 1) % 4;
+            String message = switch (radar) {
+                case 1 -> "item.zombiekit.exo.radar_night_vision";
+                case 2 -> "item.zombiekit.exo.radar_on";
+                case 3 -> "item.zombiekit.exo.radar_thermal";
+                default -> "item.zombiekit.exo.radar_off";
+            };
+            switchRadar(chest, radar);
+            livingEntity.displayClientMessage(Component.translatable(message), true);
+            if (radar != 0)
                 livingEntity.level().playSound(null, livingEntity, ZombieKitSounds.radar_activated.get(), SoundSource.PLAYERS, 1, 1);
-                livingEntity.removeEffect(MobEffects.NIGHT_VISION);
-            } else {
-                livingEntity.displayClientMessage(Component.translatable("item.zombiekit.exo.radar_night_vision"), true);
-                livingEntity.level().playSound(null, livingEntity, ZombieKitSounds.radar_activated.get(), SoundSource.PLAYERS, 1, 1);
-            }
-            switchRadar(chest, (radar + 1) % 3);
         } else if (mode == 5) {
             if (!CommonConfig.FLY_FUNCTION.get()) {
                 livingEntity.displayClientMessage(Component.translatable("item.zombiekit.exo.forbidden_fly_mode"), true);
@@ -332,6 +330,11 @@ public class ExoArmor extends ArmorItem {
 
     public static int getRadar(ItemStack itemStack) {
         return itemStack.getOrCreateTag().getInt("Radar");
+    }
+
+    public static boolean isVisionModeActive(LivingEntity entity, int mode) {
+        ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
+        return chest.getItem() instanceof ExoArmor && getRadar(chest) == mode && getPower(chest) > 0 && numberOfSuit(entity) == 4;
     }
 
     public static void switchRadar(ItemStack itemStack, int radar) {

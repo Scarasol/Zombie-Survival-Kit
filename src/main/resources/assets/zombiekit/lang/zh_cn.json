@@ -175,6 +175,7 @@
   "item.zombiekit.exo.no_power": "电量不足！",
   "item.zombiekit.exo.no_reactive_armor": "该模式无法启用反应装甲！",
   "item.zombiekit.exo.radar_night_vision": "显示模式: 夜视模式",
+  "item.zombiekit.exo.radar_thermal": "显示模式：热成像",
   "item.zombiekit.exo.radar_off": "显示模式：无",
   "item.zombiekit.exo.radar_on": "显示模式：生物雷达",
   "item.zombiekit.exo.reactive_armor_off": "反应装甲已关闭",

@@ -1,0 +1,7 @@
+{
+  "bones": {
+    "barrels": "barrel",
+    "barrel_illuminated": "barrel",
+    "muzzle_illuminated": "flash"
+  }
+}
