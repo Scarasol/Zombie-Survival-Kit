@@ -17,6 +17,7 @@ public class ZombieKitTags {
 
     public static final TagKey<ParticleType<?>> BLOCKS_THERMAL_VISION = TagKey.create(Registries.PARTICLE_TYPE, new ResourceLocation("zombiekit:blocks_thermal_vision"));
     public static final TagKey<Block> THERMAL_BLOCK_BLACKLIST = TagKey.create(Registries.BLOCK, new ResourceLocation("zombiekit:thermal_blacklist"));
+    public static final TagKey<Item> THERMAL_ITEM_BLACKLIST = TagKey.create(Registries.ITEM, new ResourceLocation("zombiekit:thermal_blacklist"));
     public static final TagKey<EntityType<?>> THERMAL_ENTITY_BLACKLIST = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("zombiekit:thermal_blacklist"));
 
     public static final TagKey<EntityType<?>> UV_RESISTANCE = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge:uv_resistance"));

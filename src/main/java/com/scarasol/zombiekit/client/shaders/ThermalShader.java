@@ -321,8 +321,8 @@ public final class ThermalShader {
         boolean thirdPerson = renderingEntities && (context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                 || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
         if (!thirdPerson && (!frameReady || !context.firstPerson())) return false;
+        if (stack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST)) return thirdPerson;
         BlockItem block = stack.getItem() instanceof BlockItem item ? item : null;
-        if (block != null && block.getBlock().defaultBlockState().is(ZombieKitTags.THERMAL_BLOCK_BLACKLIST)) return thirdPerson;
         var custom = HeldItemHeat.renderer(stack, model);
         int heat = 0;
         if (custom == null) {
