@@ -1,10 +1,12 @@
 package com.scarasol.zombiekit.entity.mechanics;
 
-import com.google.common.collect.Sets;
 import com.scarasol.sona.configuration.CommonConfig;
 import com.scarasol.sona.init.SonaMobEffects;
+import com.scarasol.zombiekit.api.UvLampLevel;
+import com.scarasol.zombiekit.energy.DeviceEnergyStorage;
 import com.scarasol.zombiekit.init.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -22,18 +24,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PlayMessages;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
 
 public class UvLampEntity extends Mechanics{
 
@@ -43,8 +46,10 @@ public class UvLampEntity extends Mechanics{
 
     public static final int RANGE = 6;
     private int time;
-
-    public final Set<BlockPos> posNeedToUpdate = Sets.newHashSet();
+    private boolean enabled;
+    private ItemStack battery = ItemStack.EMPTY;
+    private final DeviceEnergyStorage energyStorage = new DeviceEnergyStorage(com.scarasol.zombiekit.config.CommonConfig.LAMP_CAPACITY::get, this::updatePower);
+    private LazyOptional<IEnergyStorage> energyCapability = LazyOptional.of(() -> energyStorage);
 
     public UvLampEntity(EntityType<? extends Mechanics> type, Level world) {
         super(type, world);
@@ -87,124 +92,54 @@ public class UvLampEntity extends Mechanics{
         entityData.set(UvLampEntity.lightswitch, lightswitch);
     }
 
-    public void addBlockPos(BlockPos blockPos) {
-        if (isLightswitch()) {
-            if (checkStep(blockPos)) {
-                posNeedToUpdate.add(blockPos);
-            }
-        }
-    }
-
-    public boolean checkStep(BlockPos blockPos) {
-        BlockPos location = getOnPos().above();
-        int dx = blockPos.getX() - location.getX();
-        int dy = blockPos.getY() - location.getY();
-        int dz = blockPos.getZ() - location.getZ();
-        int steps = Math.max(Math.max(Math.abs(dx), Math.abs(dy)), Math.abs(dz));
-        return steps <= RANGE;
-    }
-
-    public void updatePos() {
-        if (!posNeedToUpdate.isEmpty()) {
-            Set<BlockPos> posNeedToUpdateCopy = Sets.newHashSet(posNeedToUpdate);
-            Level level = level();
-            Vec3 location = getOnPos().above().getCenter();
-            Set<BlockPos> checkedPos = Sets.newHashSet();
-            for (BlockPos pos : posNeedToUpdateCopy) {
-                Vec3 direction = pos.getCenter().subtract(location).normalize();
-                if (direction.equals(Vec3.ZERO))
-                    continue;
-                boolean flag = false;
-                for (int i = 1;; i++) {
-                    BlockPos checkPos = BlockPos.containing(location.add(direction.scale(i)));
-                    if (!checkStep(checkPos))
-                        break;
-                    BlockState blockState = level.getBlockState(checkPos);
-                    if (checkPos.equals(getOnPos().above()))
-                        continue;
-                    if (blockState.getLightBlock(level, checkPos) != 0) {
-                        flag = true;
-                        continue;
-                    }
-                    if (checkedPos.contains(checkPos))
-                        continue;
-                    checkedPos.add(checkPos);
-                    if (!flag) {
-                        BlockHitResult result = level.clip(new ClipContext(
-                                getOnPos().above().getCenter(), checkPos.getCenter(),
-                                ClipContext.Block.COLLIDER,
-                                ClipContext.Fluid.NONE,
-                                null
-                        ));
-                        if (result.getType() == HitResult.Type.MISS && blockState.isAir())
-                            level.setBlock(checkPos, ZombieKitBlocks.SPREAD_LIGHT.get().defaultBlockState(), 3);
-                        else if (result.getType() != HitResult.Type.MISS && blockState.is(ZombieKitBlocks.SPREAD_LIGHT.get()))
-                            level.removeBlock(checkPos, false);
-                    }else {
-                        if (blockState.is(ZombieKitBlocks.SPREAD_LIGHT.get())) {
-                                level.removeBlock(checkPos, false);
-                        }
-
-                    }
-                }
-            }
-            posNeedToUpdate.removeAll(checkedPos);
-        }
-    }
-
-    public void fillLight() {
-        Level level = level();
-        for (int x = -RANGE; x <= RANGE; x++) {
-            for (int y = -RANGE; y <= RANGE; y++) {
-                for (int z = -RANGE; z <= RANGE; z++) {
-                    BlockPos blockPos = getOnPos().above().offset(x, y, z);
-                    if (blockPos == getOnPos().above())
-                        continue;
-                    if (level.getBlockState(blockPos).isAir()) {
-                        BlockHitResult result = level.clip(new ClipContext(
-                                getOnPos().above().getCenter(), blockPos.getCenter(),
-                                ClipContext.Block.COLLIDER,
-                                ClipContext.Fluid.NONE,
-                                null
-                        ));
-                        if (result.getType() == HitResult.Type.MISS) {
-                            level.setBlock(blockPos, ZombieKitBlocks.SPREAD_LIGHT.get().defaultBlockState(), 3);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    public void clearLight() {
-        Level level = level();
-        for (int x = -RANGE; x <= RANGE; x++) {
-            for (int y = -RANGE; y <= RANGE; y++) {
-                for (int z = -RANGE; z <= RANGE; z++) {
-                    BlockPos blockPos = getOnPos().above().offset(x, y, z);
-                    if (level.getBlockState(blockPos).is(ZombieKitBlocks.SPREAD_LIGHT.get()))
-                        level.removeBlock(blockPos, false);
-                }
-            }
-        }
-    }
-
     public void popBattery(){
-        ItemStack itemStack = new ItemStack(ZombieKitItems.BATTERY.get(), 1);
-        itemStack.setDamageValue(100 - getPower());
+        if (level().isClientSide || battery.isEmpty())
+            return;
+        ItemStack itemStack = battery;
+        battery = ItemStack.EMPTY;
         ItemEntity itemEntity = new ItemEntity(level(), getX(), getY(), getZ(), itemStack);
         itemEntity.setPickUpDelay(10);
         level().addFreshEntity(itemEntity);
         setHasBattery(false);
-        setPower(0);
+        updatePower();
+    }
+
+    private void updatePower() {
+        if (!level().isClientSide)
+            setPower(energyStorage.getPercentage(battery));
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction facing) {
+        if (isAlive() && capability == ForgeCapabilities.ENERGY)
+            return energyCapability.cast();
+        return super.getCapability(capability, facing);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        energyCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        energyCapability = LazyOptional.of(() -> energyStorage);
     }
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         Level level = this.level();
+        if (hand != InteractionHand.MAIN_HAND)
+            return InteractionResult.PASS;
+        if (level.isClientSide)
+            return InteractionResult.SUCCESS;
         if (!isHasBattery() && player.getOffhandItem().getItem() == ZombieKitItems.WRENCH.get() && player.getMainHandItem().getItem() == ZombieKitItems.BATTERY.get()){
+            battery = player.getMainHandItem().copy();
+            battery.setCount(1);
             setHasBattery(true);
-            setPower(100 - player.getMainHandItem().getDamageValue());
+            updatePower();
             if (!player.isCreative()){
                 player.getMainHandItem().shrink(1);
             }
@@ -215,15 +150,17 @@ public class UvLampEntity extends Mechanics{
         }else if (player.getMainHandItem().getItem() == ZombieKitItems.WRENCH.get()){
             if (isHasBattery())
                 popBattery();
-            if (isLightswitch()) {
-                clearLight();
-            }
             ItemStack itemStack = new ItemStack(ZombieKitItems.UV_LAMP.get(), 1);
             itemStack.setDamageValue(20 - Mth.floor(getHealth()));
             ItemEntity itemEntity = new ItemEntity(level, getX(), getY(), getZ(), itemStack);
             itemEntity.setPickUpDelay(10);
             level.addFreshEntity(itemEntity);
+            if (level instanceof UvLampLevel uvLampLevel)
+                uvLampLevel.getUvLampManager().remove(this);
             this.discard();
+            return InteractionResult.SUCCESS;
+        }else if (player.getMainHandItem().isEmpty() && !player.getOffhandItem().is(ZombieKitItems.WRENCH.get())){
+            enabled = !enabled;
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
@@ -232,9 +169,8 @@ public class UvLampEntity extends Mechanics{
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (isLightswitch()){
-            level().destroyBlock(getOnPos().above(), false);
-            level().destroyBlock(getOnPos().above().above(), false);
+        if (level() instanceof UvLampLevel uvLampLevel) {
+            uvLampLevel.getUvLampManager().remove(this);
         }
         if (isHasBattery()){
             popBattery();
@@ -244,20 +180,21 @@ public class UvLampEntity extends Mechanics{
     @Override
     public void readAdditionalSaveData(CompoundTag compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        if (compoundTag.contains("HasBattery"))
-            setHasBattery(compoundTag.getBoolean("HasBattery"));
-        if (compoundTag.contains("Power"))
-            setPower(compoundTag.getInt("Power"));
-        if (compoundTag.contains("Lightswitch"))
-            setLightswitch(compoundTag.getBoolean("Lightswitch"));
+        energyStorage.load(compoundTag);
+        battery = ItemStack.of(compoundTag.getCompound("Battery"));
+        setHasBattery(!battery.isEmpty());
+        enabled = compoundTag.getBoolean("Enabled");
+        setLightswitch(false);
+        updatePower();
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("Power", getPower());
-        compoundTag.putBoolean("HasBattery", isHasBattery());
-        compoundTag.putBoolean("Lightswitch", isLightswitch());
+        energyStorage.save(compoundTag);
+        if (!battery.isEmpty())
+            compoundTag.put("Battery", battery.save(new CompoundTag()));
+        compoundTag.putBoolean("Enabled", enabled);
     }
 
     @Override
@@ -265,46 +202,20 @@ public class UvLampEntity extends Mechanics{
         super.tick();
         if (this.onGround())
             setNoAi(true);
-        if (!level().isClientSide) {
-            if (isHasBattery()){
-                if (level().getBestNeighborSignal(this.getOnPos()) > 0){
-                    if (isLightswitch()){
-                        setLightswitch(false);
-                        clearLight();
-                        level().playSound(null, getOnPos(), ZombieKitSounds.turn_on.get(), SoundSource.NEUTRAL, 1, 1);
-                    }
-                    if (level().getGameTime() % com.scarasol.zombiekit.config.CommonConfig.LAMP_POWER.get() == 0)
-                        setPower(Math.min(getPower() + 1, 100));
-                }else if (getPower() > 0){
-                    if (!isLightswitch()){
-                        setLightswitch(true);
-                        fillLight();
-                        level().playSound(null, getOnPos(), ZombieKitSounds.turn_on.get(), SoundSource.NEUTRAL, 1, 1);
-                    }
+        if (level() instanceof UvLampLevel uvLampLevel) {
+            if (!level().isClientSide) {
+                boolean working = isAlive() && enabled && energyStorage.consume(com.scarasol.zombiekit.config.CommonConfig.LAMP_POWER.get(), battery);
+                if (isLightswitch() != working) {
+                    setLightswitch(working);
+                    level().playSound(null, getOnPos(), ZombieKitSounds.turn_on.get(), SoundSource.NEUTRAL, 1, 1);
+                }
+                if (working) {
                     time = (time + 1) % 5;
                     if (time == 0)
                         searchUndead();
-                    if (level().getGameTime() % com.scarasol.zombiekit.config.CommonConfig.LAMP_POWER.get() == 0)
-                        setPower(Math.max(getPower() - 1, 0));
-                }else {
-                    if (isLightswitch()){
-                        setLightswitch(false);
-                        clearLight();
-                        level().playSound(null, getOnPos(), ZombieKitSounds.turn_on.get(), SoundSource.NEUTRAL, 1, 1);
-                    }
-                }
-            }else {
-                if (isLightswitch()){
-//                level().destroyBlock(getOnPos().above(), false);
-//                level().destroyBlock(getOnPos().above().above(), false);
-
-                    setLightswitch(false);
-                    clearLight();
-                    level().playSound(null, getOnPos(), ZombieKitSounds.turn_on.get(), SoundSource.NEUTRAL, 1, 1);
                 }
             }
-            if (isLightswitch())
-                updatePos();
+            uvLampLevel.getUvLampManager().update(this);
         }
 
     }

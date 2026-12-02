@@ -1,99 +1,91 @@
 #version 150
 
 uniform sampler2D DiffuseSampler;
-uniform sampler2D ThermalSampler;
-uniform sampler2D ThermalEntitySampler;
+uniform sampler2D WorldDepth;
+uniform sampler2D SurfaceMask;
+uniform sampler2D HandDepth;
+uniform float HasHandDepth;
 uniform float Time;
+uniform vec4 ThermalSky;
+uniform float Daylight;
+uniform sampler2D HeatAtlas;
+uniform sampler2D HeatDirectory;
+uniform mat4 InverseViewProjection;
+uniform vec3 CameraInSection;
+uniform vec3 CenterSlot;
+uniform sampler2D ThermalEntitySampler;
+uniform sampler2D ParticleVeil;
+uniform float HasParticleVeil;
 
 in vec2 texCoord;
 out vec4 fragColor;
 
-// 简单伪随机函数
-float random(vec2 st) {
-    return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+float luma(vec3 rgb) {
+    return dot(rgb, vec3(0.299, 0.587, 0.114));
 }
 
-// 计算亮度
-float luma(vec3 color) {
-    return dot(color, vec3(0.299, 0.587, 0.114));
+// 从世界深度还原可见表面，朝表面内侧取样，避免方块边界取到空气。
+float surfaceHeat() {
+    float depth = texture(WorldDepth, texCoord).r;
+    if (depth >= 1.0) return 0.0;
+    vec4 point = InverseViewProjection * vec4(texCoord * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    if (point.w <= 0.0) return 0.0;
+    vec3 relative = point.xyz / point.w;
+    // Depth quantization and the inverse transform both lose precision at range.
+    // Only bias the axis normal to the hit face, so edge texels stay in their own block.
+    vec3 normal = abs(cross(dFdx(relative), dFdy(relative)));
+    vec3 axis = step(max(normal.yzx, normal.zxy), normal);
+    float bias = 8.0 * abs(InverseViewProjection[2].w / point.w) / 16777215.0;
+    vec3 inset = sign(relative) * min(vec3(0.35), 0.003 + abs(relative) * bias);
+    vec3 voxel = floor(CameraInSection + relative + axis * inset);
+    vec3 section = floor(voxel / 16.0);
+    ivec2 size = textureSize(HeatDirectory, 0);
+    int grid = size.x;
+    int layer = int(CenterSlot.y + section.y);
+    if (any(greaterThan(abs(section.xz), vec2(grid / 2))) || layer < 0 || layer >= size.y / grid) return 0.0;
+    ivec2 column = ivec2(mod(CenterSlot.xz + section.xz, float(grid)));
+    ivec3 entry = ivec3(round(texelFetch(HeatDirectory, ivec2(column.x, layer * grid + column.y), 0).rgb * 255.0));
+    int tile = entry.r + 256 * entry.g + 65536 * entry.b - 1;
+    if (tile < 0) return 0.0;
+    int columns = textureSize(HeatAtlas, 0).x / 64;
+    ivec3 local = ivec3(mod(voxel, 16.0));
+    ivec2 pixel = ivec2((tile % columns) * 64 + local.z * 4 + local.x / 4, (tile / columns) * 16 + local.y);
+    return texelFetch(HeatAtlas, pixel, 0)[local.x % 4];
+}
+
+float skyGray(float detail) {
+    if (ThermalSky.w < 0.5) return 28.0 / 255.0;
+    vec4 farPoint = InverseViewProjection * vec4(texCoord * 2.0 - 1.0, 1.0, 1.0);
+    vec3 ray = normalize(farPoint.xyz);
+    float background = mix(45.0, 30.0, smoothstep(0.0, 0.8, ray.y)) + 20.0 * Daylight;
+    // The vanilla solar quad rotates around Z in world space. Use the displayed
+    // sprite's brightness for its shape and keep the boost above the horizon.
+    float alignment = dot(ray.xy, ThermalSky.xy);
+    float sun = smoothstep(0.993, 0.996, alignment) * smoothstep(0.48, 0.64, detail)
+              * smoothstep(-0.02, 0.04, ray.y) * ThermalSky.z;
+    return mix(background, 186.0, sun) / 255.0;
 }
 
 void main() {
-    vec4 sceneColor = texture(DiffuseSampler, texCoord);
-    vec4 thermalBlockColor = textureLod(ThermalSampler, texCoord, 0.0);
-    vec4 thermalEntityColor = textureLod(ThermalEntitySampler, texCoord, 0.0);
+    float detail = luma(texture(DiffuseSampler, texCoord).rgb);
+    // World and hand use a neutral lightmap. Detail is bounded material contrast.
+    float gray = mix(25.0 + 18.0 * Daylight, 72.0 + 28.0 * Daylight, detail) / 255.0;
+    bool foreground = HasHandDepth > 0.5 && texture(HandDepth, texCoord).r < 1.0;
+    if (!foreground) {
+        if (texture(WorldDepth, texCoord).r >= 1.0) gray = skyGray(detail);
+        vec2 surface = texture(SurfaceMask, texCoord).rg;
+        float heat = max(surfaceHeat(), max(surface.r, surface.g));
+        float hotGray = mix(126.0, 180.0, detail) / 255.0;
+        gray = mix(gray, hotGray, heat);
 
-    // 背景处理
-    float sceneLuma = luma(sceneColor.rgb);
-    vec3 bgDeep = vec3(0.0);// 黑
-    vec3 bgMid  = vec3(0.3);// 深灰
-    vec3 bgHigh = vec3(0.7);// 浅灰
-    vec3 bgColor = mix(bgDeep, bgMid, smoothstep(0.0, 0.4, sceneLuma));
-    bgColor = mix(bgColor, bgHigh, smoothstep(0.4, 1.0, sceneLuma));
-
-    float noise = random(texCoord * 100.0);
-    bgColor += (noise - 0.5) * 0.05;
-
-    vec2 uv = texCoord * (1.0 - texCoord.yx);
-    float vig = uv.x * uv.y * 15.0;
-    vig = pow(vig, 0.25);
-    bgColor *= vig;
-
-    vec3 finalColor = bgColor;
-
-    // 环境热源处理
-    float warmth = sceneColor.r - max(sceneColor.g, sceneColor.b);
-    float brightHeat = smoothstep(0.92, 1.0, sceneLuma);
-    float warmHeat = smoothstep(0.5, 0.9, sceneLuma) * smoothstep(0.05, 0.4, warmth);
-    float envHeat = max(brightHeat, warmHeat);
-
-    if (envHeat > 0.01) {
-        vec3 envColor = mix(vec3(0.3), vec3(1.0), envHeat);// 灰->白
-        finalColor = mix(finalColor, envColor, clamp(envHeat + 0.4, 0.0, 1.0));
-    }
-
-    // 方块热源处理
-    vec3 blockSample = clamp((thermalBlockColor.rgb - vec3(0.5)) * 1.35 + vec3(0.5), 0.0, 1.0);
-
-    float blockMax = max(max(blockSample.r, blockSample.g), blockSample.b);
-    float blockMin = min(min(blockSample.r, blockSample.g), blockSample.b);
-    float blockSat = blockMax - blockMin;
-    float blockLuma = luma(blockSample);
-    float blockContrast = max(blockMax - sceneLuma, blockSat * 0.5);
-
-    bool hasBlock = (thermalBlockColor.a < 0.99 && blockMax > 0.05)
-    || blockContrast > 0.25
-    || (blockMax > 0.85 && blockSat > 0.15);
-    if (hasBlock) {
-        float blockHeat = 0.4 + 0.6 * max(blockMax, blockSat);
-        blockHeat = pow(blockHeat, 0.8);
-
-        vec3 colCold = vec3(0.3);
-        vec3 colMid  = vec3(0.6);
-        vec3 colHot  = vec3(1.0);
-
-        vec3 blockColor;
-        if (blockHeat < 0.5) {
-            blockColor = mix(colCold, colMid, blockHeat * 2.0);
-        } else {
-            blockColor = mix(colMid, colHot, (blockHeat - 0.5) * 2.0);
+        vec4 entity = texture(ThermalEntitySampler, texCoord);
+        float bodyGray = mix(132.0, 174.0, luma(entity.rgb)) / 255.0;
+        gray = mix(gray, bodyGray, entity.a);
+        if (HasParticleVeil > 0.5) {
+            vec4 veil = texture(ParticleVeil, texCoord);
+            gray = mix(gray, (100.0 + 28.0 * luma(veil.rgb)) / 255.0, 0.30 * veil.a);
         }
-
-        finalColor = blockColor;
     }
-    float entityMax = max(max(thermalEntityColor.r, thermalEntityColor.g), thermalEntityColor.b);
-    bool hasEntity = thermalEntityColor.a > 0.01 && entityMax > 0.05;
-    if (hasEntity) {
-        float entityLuma = luma(thermalEntityColor.rgb);
-        float intensity = smoothstep(0.1, 0.8, entityLuma) * 0.4 + 0.6;
-        vec3 entityColor = vec3(intensity);
-        finalColor = entityColor;
-    }
-
-    float filmNoise = random(texCoord * 900.0 + Time * 6.0) - 0.5;
-    float scanLine = sin((texCoord.y + Time * 0.05) * 360.0) * 0.02;
-    float grain = clamp(filmNoise * 0.12 + scanLine, -0.08, 0.08);
-    finalColor = clamp(finalColor + grain, 0.0, 1.0);
-
-    fragColor = vec4(finalColor, 1.0);
+    float scan = sin(6.2831853 * (gl_FragCoord.y / 30.0 - Time));
+    fragColor = vec4(vec3(gray + scan * (2.5 / 255.0)), 1.0);
 }

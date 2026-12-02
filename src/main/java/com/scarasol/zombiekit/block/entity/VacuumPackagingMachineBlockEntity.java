@@ -1,10 +1,11 @@
 package com.scarasol.zombiekit.block.entity;
 
 import com.scarasol.sona.manager.RotManager;
-import com.scarasol.zombiekit.ZombieKitMod;
+import com.scarasol.zombiekit.config.CommonConfig;
+import com.scarasol.zombiekit.energy.DeviceEnergyStorage;
+import com.scarasol.zombiekit.item.Battery;
 import com.scarasol.zombiekit.init.ZombieKitBlockEntities;
 import com.scarasol.zombiekit.init.ZombieKitItems;
-import com.scarasol.zombiekit.inventory.ShortwaveRadioMenu;
 import com.scarasol.zombiekit.inventory.VacuumPackagingMachineMenu;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
@@ -31,6 +31,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.SidedInvWrapper;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
@@ -45,14 +46,18 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
 
     private int vacuumPackagingTime;
     private final int maxVacuumPackagingTime = 200;
-    private int batteryDuration;
-    private final int maxBatteryDuration = 5;
+    private final DeviceEnergyStorage energyStorage = new DeviceEnergyStorage(CommonConfig.VACUUM_CAPACITY::get, this::setChanged);
+    private LazyOptional<IEnergyStorage> energyCapability = LazyOptional.of(() -> energyStorage);
 
     private final ContainerData dataAccess = new ContainerData() {
         public int get(int id) {
             return switch (id) {
                 case 0 -> VacuumPackagingMachineBlockEntity.this.vacuumPackagingTime;
                 case 1 -> VacuumPackagingMachineBlockEntity.this.maxVacuumPackagingTime;
+                case 2 -> energyStorage.getEnergyStored() & 65535;
+                case 3 -> energyStorage.getEnergyStored() >>> 16;
+                case 4 -> energyStorage.getMaxEnergyStored() & 65535;
+                case 5 -> energyStorage.getMaxEnergyStored() >>> 16;
                 default -> 0;
             };
         }
@@ -65,7 +70,7 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
         }
 
         public int getCount() {
-            return 2;
+            return 6;
         }
     };
 
@@ -79,7 +84,7 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(compoundTag, this.items);
         this.vacuumPackagingTime = compoundTag.getInt("VacuumPackagingTime");
-        this.batteryDuration = compoundTag.getInt("BatteryDuration");
+        energyStorage.load(compoundTag);
     }
 
     @Override
@@ -87,11 +92,13 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
         super.saveAdditional(compoundTag);
         ContainerHelper.saveAllItems(compoundTag, this.items);
         compoundTag.putInt("VacuumPackagingTime", this.vacuumPackagingTime);
-        compoundTag.putInt("BatteryDuration", this.batteryDuration);
+        energyStorage.save(compoundTag);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState blockState, VacuumPackagingMachineBlockEntity blockEntity) {
         if (blockEntity.canPackage()) {
+            if (!blockEntity.energyStorage.consume(CommonConfig.VACUUM_POWER.get(), blockEntity.getItem(3)))
+                return;
             blockEntity.vacuumPackagingTime = (blockEntity.vacuumPackagingTime + 1) % blockEntity.maxVacuumPackagingTime;
             if (blockEntity.vacuumPackagingTime == 0) {
                 blockEntity.packageFood();
@@ -117,28 +124,17 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
             RotManager.rotWhenStack(warpedFood, RotManager.getRot(warpedFood), RotManager.getRot(food), warpedFood.getCount(), 1, level.getGameTime());
             warpedFood.grow(1);
         }
-        batteryDuration = (batteryDuration + 1) % maxBatteryDuration;
-        if (batteryDuration == 0) {
-            ItemStack battery = getItem(3);
-            battery.setDamageValue(battery.getDamageValue() + 1);
-        }
         removeItem(0, 1);
         removeItem(2, 1);
         setItem(1, warpedFood);
     }
 
     public boolean canPackage() {
-        if (hasPower()) {
-            if (!this.items.get(2).isEmpty() && !this.items.get(0).isEmpty()) {
-                if (this.items.get(1).isEmpty() || ItemStack.isSameItem(this.items.get(1), this.items.get(0)))
-                    return items.get(1).getCount() < items.get(1).getMaxStackSize();
-            }
+        if (!this.items.get(2).isEmpty() && !this.items.get(0).isEmpty()) {
+            if (this.items.get(1).isEmpty() || ItemStack.isSameItem(this.items.get(1), this.items.get(0)))
+                return items.get(1).getCount() < items.get(1).getMaxStackSize();
         }
         return false;
-    }
-
-    private boolean hasPower() {
-        return !items.get(3).isEmpty() && items.get(3).getDamageValue() < 100;
     }
 
     @Override
@@ -187,7 +183,7 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
             if (id == 1)
                 return true;
             else
-                return id == 3 && itemStack.getDamageValue() >= 100;
+                return id == 3 && Battery.getEnergy(itemStack) == 0;
         }
         return false;
     }
@@ -226,6 +222,8 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
 
     @Override
     public void setItem(int id, ItemStack itemStack) {
+        if ((id == 0 || id == 2) && !ItemStack.isSameItemSameTags(items.get(id), itemStack))
+            vacuumPackagingTime = 0;
         this.items.set(id, itemStack);
         if (itemStack.getCount() > this.getMaxStackSize()) {
             itemStack.setCount(this.getMaxStackSize());
@@ -245,6 +243,8 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction facing) {
+        if (!this.remove && capability == ForgeCapabilities.ENERGY)
+            return energyCapability.cast();
         if (!this.remove && facing != null && capability == ForgeCapabilities.ITEM_HANDLER)
             return handlers[facing.ordinal()].cast();
         return super.getCapability(capability, facing);
@@ -255,6 +255,18 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
         super.setRemoved();
         for (LazyOptional<? extends IItemHandler> handler : handlers)
             handler.invalidate();
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        energyCapability.invalidate();
+    }
+
+    @Override
+    public void reviveCaps() {
+        super.reviveCaps();
+        energyCapability = LazyOptional.of(() -> energyStorage);
     }
 
 }

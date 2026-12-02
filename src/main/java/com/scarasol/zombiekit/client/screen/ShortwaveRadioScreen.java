@@ -85,6 +85,7 @@ public class ShortwaveRadioScreen extends AbstractContainerScreen<ShortwaveRadio
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.drawString(this.font, Component.translatable("gui.zombiekit.shortwave_radio_gui.title"), -66, 23, 10526880, false);
+        guiGraphics.drawString(this.font, Component.translatable("zombiekit.energy", menu.getEnergy(), menu.getMaxEnergy()), -66, 67, 10526880, false);
     }
 
     @Override

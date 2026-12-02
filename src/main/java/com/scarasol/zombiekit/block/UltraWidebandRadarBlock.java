@@ -1,23 +1,19 @@
 package com.scarasol.zombiekit.block;
 
 import com.scarasol.zombiekit.config.CommonConfig;
+import com.scarasol.zombiekit.block.entity.UltraWidebandRadarBlockEntity;
+import com.scarasol.zombiekit.init.ZombieKitBlockEntities;
 import com.scarasol.zombiekit.entity.mechanics.Mechanics;
-import com.scarasol.zombiekit.init.ZombieKitBlocks;
-import com.scarasol.zombiekit.init.ZombieKitItems;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -26,33 +22,49 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class UltraWidebandRadarBlock extends Block {
+public class UltraWidebandRadarBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = DirectionalBlock.FACING;
     public static final BooleanProperty RADAR_OPEN = BooleanProperty.create("radar_open");
     public static final IntegerProperty RADAR_ELE = IntegerProperty.create("radar_ele", 1, 5);
-    public static final IntegerProperty RADAR_POWER = IntegerProperty.create("radar_power", 0, 101);
 
     public UltraWidebandRadarBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RADAR_OPEN, false).setValue(RADAR_ELE, 5).setValue(RADAR_POWER, 0));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RADAR_OPEN, false).setValue(RADAR_ELE, 5));
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new UltraWidebandRadarBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, (BlockEntityType<UltraWidebandRadarBlockEntity>) ZombieKitBlockEntities.ULTRA_WIDEBAND_RADAR.get(), UltraWidebandRadarBlockEntity::serverTick);
     }
 
     @Override
@@ -72,7 +84,6 @@ public class UltraWidebandRadarBlock extends Block {
         builder.add(FACING);
         builder.add(RADAR_OPEN);
         builder.add(RADAR_ELE);
-        builder.add(RADAR_POWER);
     }
 
     @Override
@@ -85,35 +96,14 @@ public class UltraWidebandRadarBlock extends Block {
         List<ItemStack> dropsOriginal = super.getDrops(state, builder);
         if (!dropsOriginal.isEmpty())
             return dropsOriginal;
-        if (state.getValue(RADAR_POWER) > 0){
-            ItemStack itemStack = new ItemStack(ZombieKitItems.BATTERY.get(), 1);
-            itemStack.setDamageValue(101 - state.getValue(RADAR_POWER));
-            return Arrays.asList(new ItemStack(this, 1), itemStack);
-        }
         return Collections.singletonList(new ItemStack(this, 1));
     }
 
     @Override
-    public void onPlace(BlockState blockstate, Level world, BlockPos pos, BlockState oldState, boolean moving) {
-        super.onPlace(blockstate, world, pos, oldState, moving);
-        world.scheduleTick(pos, this, CommonConfig.RADAR_POWER.get());
-
-    }
-
-    @Override
-    public void tick(BlockState blockState, ServerLevel world, BlockPos pos, RandomSource random) {
-        super.tick(blockState, world, pos, random);
-        if (blockState.getValue(RADAR_POWER) <= 1){
-            world.setBlock(pos, blockState.setValue(RADAR_OPEN, false).setValue(RADAR_ELE, updateEle(blockState.getValue(RADAR_POWER))), 3);
-            return;
-        }
-        if (blockState.getValue(RADAR_OPEN)){
-            highLightEntity(blockState, world, pos);
-            int power = blockState.getValue(RADAR_POWER);
-            world.setBlock(pos, blockState.setValue(RADAR_POWER, Math.max(1, power - 1)).setValue(RADAR_ELE, updateEle(Math.max(1, power - 1))), 3);
-        }
-
-        world.scheduleTick(pos, this, CommonConfig.RADAR_POWER.get());
+    public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moving) {
+        if (state.getBlock() != newState.getBlock() && world.getBlockEntity(pos) instanceof UltraWidebandRadarBlockEntity blockEntity)
+            blockEntity.popBattery();
+        super.onRemove(state, world, pos, newState, moving);
     }
 
     @Override
@@ -163,30 +153,20 @@ public class UltraWidebandRadarBlock extends Block {
                         continue;
                 }
             }
-            entityIterator.addEffect(new MobEffectInstance(MobEffects.GLOWING, CommonConfig.RADAR_POWER.get() + 10, 0, false, false));
+            entityIterator.addEffect(new MobEffectInstance(MobEffects.GLOWING, 70, 0, false, false));
         }
     }
 
     @Override
     public InteractionResult use(BlockState blockState, Level world, BlockPos pos, Player entity, InteractionHand hand, BlockHitResult hit) {
-        super.use(blockState, world, pos, entity, hand, hit);
-        if (blockState.getValue(RADAR_POWER) < 1 && entity.getOffhandItem().getItem() == ZombieKitItems.WRENCH.get() && entity.getMainHandItem().getItem() == ZombieKitItems.BATTERY.get()){
-            world.setBlock(pos, blockState.setValue(RADAR_POWER, 101 - entity.getMainHandItem().getDamageValue()).setValue(RADAR_ELE, updateEle(101 - entity.getMainHandItem().getDamageValue())), 3);
-            if (!entity.isCreative()){
-                entity.getMainHandItem().shrink(1);
+        if (hand != InteractionHand.MAIN_HAND)
+            return InteractionResult.PASS;
+        if (world.getBlockEntity(pos) instanceof UltraWidebandRadarBlockEntity blockEntity) {
+            if (!world.isClientSide) {
+                if (!blockEntity.interactBattery(entity))
+                    blockEntity.toggle();
             }
-            return InteractionResult.SUCCESS;
-        }else if(blockState.getValue(RADAR_POWER) > 0 && entity.getOffhandItem().getItem() == ZombieKitItems.WRENCH.get()){
-            ItemStack itemStack = new ItemStack(ZombieKitItems.BATTERY.get(), 1);
-            itemStack.setDamageValue(101 - blockState.getValue(RADAR_POWER));
-            ItemEntity itemEntity = new ItemEntity(world, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-            itemEntity.setPickUpDelay(10);
-            world.addFreshEntity(itemEntity);
-            world.setBlock(pos, blockState.setValue(RADAR_POWER, 0).setValue(RADAR_ELE, updateEle(0)), 3);
-            return InteractionResult.SUCCESS;
-        }else if (blockState.getValue(RADAR_POWER) > 1){
-            world.setBlock(pos, blockState.setValue(RADAR_OPEN, !blockState.getValue(RADAR_OPEN)), 3);
-            return InteractionResult.SUCCESS;
+            return InteractionResult.sidedSuccess(world.isClientSide);
         }
         return InteractionResult.PASS;
     }

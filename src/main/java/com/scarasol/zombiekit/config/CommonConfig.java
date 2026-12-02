@@ -18,6 +18,22 @@ public class CommonConfig {
 
     public static final ForgeConfigSpec.ConfigValue<Double> CHAINSAW_DAMAGE;
     public static final ForgeConfigSpec.ConfigValue<Integer> CHAINSAW_POWER;
+    public static final ForgeConfigSpec.ConfigValue<Integer> BATTERY_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> BATTERY_TRANSFER;
+    public static final ForgeConfigSpec.ConfigValue<Integer> DEVICE_TRANSFER;
+    public static final ForgeConfigSpec.ConfigValue<Integer> CHARGER_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> RADAR_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> RADIO_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> LAMP_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> VACUUM_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> VACUUM_POWER;
+    public static final ForgeConfigSpec.ConfigValue<Integer> RADIO_POWER;
+    public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_RATE;
+    public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_OUTPUT;
+    public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_RANGE;
+    public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_REFRESH_INTERVAL;
+    public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_ALCOHOL_BURN_TIME;
 
 
     public static final ForgeConfigSpec.ConfigValue<Double> CROWBAR_DAMAGE;
@@ -122,9 +138,8 @@ public class CommonConfig {
         BUILDER.push("Chainsaw");
         CHAINSAW_DAMAGE = BUILDER.comment("Damage per tick")
                 .defineInRange("Chainsaw Damage", 1.2, 0, 5000);
-        CHAINSAW_POWER = BUILDER.comment("Ticks required to reduce the power of a chainsaw by 4%" +
-                "\n1 sec = 20 ticks")
-                .defineInRange("Chainsaw Power", 480, 1, Integer.MAX_VALUE);
+        CHAINSAW_POWER = BUILDER.comment("Energy consumed per tick (FE).")
+                .defineInRange("Chainsaw Energy Usage", 10, 1, 1000000);
         BUILDER.pop();
 
         BUILDER.push("Crowbar");
@@ -258,9 +273,8 @@ public class CommonConfig {
 
         BUILDER.push("Ultra Wide Band Radar");
         RADAR_RANGE = BUILDER.defineInRange("Radar Detection Range", 48, 2, 128);
-        RADAR_POWER = BUILDER.comment("When the radar is running after how many ticks the power consumption is 1%." +
-                "\n1 sec = 20 ticks")
-                .defineInRange("Radar Power", 60, 1, 5000);
+        RADAR_POWER = BUILDER.comment("Energy consumed per tick (FE).")
+                .defineInRange("Radar Energy Usage", 20, 1, 1000000);
         BUILDER.pop();
 
         BUILDER.push("Barbed Wire");
@@ -270,9 +284,8 @@ public class CommonConfig {
         BUILDER.pop();
 
         BUILDER.push("Charger");
-        CHARGING_RATE = BUILDER.comment("The charger will charge the battery by 1% after how many ticks." +
-                "\n1 sec = 20 ticks")
-                .defineInRange("Charging Rate", 120, 1, 5000);
+        CHARGING_RATE = BUILDER.comment("Energy transferred to the battery per tick (FE).")
+                .defineInRange("Charging Energy Rate", 10, 1, 1000000);
         BUILDER.pop();
 
         BUILDER.push("Shortwave Radio");
@@ -303,9 +316,8 @@ public class CommonConfig {
         BUILDER.push("UV Lamp");
         HIGH_PERFORMANCE_MODE = BUILDER.comment("UV lamps in this mode will ignite undead within range that are not resistant to UV light.")
                 .define("High Performance Mode", false);
-        LAMP_POWER = BUILDER.comment("When the lamp is running after how many ticks the power consumption is 1%." +
-                "\n1 sec = 20 ticks")
-                .defineInRange("Lamp Power", 120, 1, 5000);
+        LAMP_POWER = BUILDER.comment("Energy consumed per tick (FE).")
+                .defineInRange("Lamp Energy Usage", 10, 1, 1000000);
         BUILDER.pop();
 
         BUILDER.push("Mortar");
@@ -336,6 +348,31 @@ public class CommonConfig {
         BUILDER.pop();
 
 
+
+        BUILDER.push("Energy");
+        BATTERY_CAPACITY = BUILDER.defineInRange("Battery Capacity", 120000, 1, Integer.MAX_VALUE);
+        BATTERY_TRANSFER = BUILDER.defineInRange("Battery Transfer Rate", 200, 1, Integer.MAX_VALUE);
+        DEVICE_TRANSFER = BUILDER.defineInRange("Device Receive Rate", 200, 1, Integer.MAX_VALUE);
+        CHARGER_CAPACITY = BUILDER.defineInRange("Charger Capacity", 12000, 1, Integer.MAX_VALUE);
+        RADAR_CAPACITY = BUILDER.defineInRange("Radar Capacity", 12000, 1, Integer.MAX_VALUE);
+        RADIO_CAPACITY = BUILDER.defineInRange("Radio Capacity", 12000, 1, Integer.MAX_VALUE);
+        LAMP_CAPACITY = BUILDER.defineInRange("UV Lamp Capacity", 12000, 1, Integer.MAX_VALUE);
+        VACUUM_CAPACITY = BUILDER.defineInRange("Vacuum Packaging Machine Capacity", 12000, 1, Integer.MAX_VALUE);
+        RADIO_POWER = BUILDER.defineInRange("Radio Energy Usage", 10, 1, 1000000);
+        VACUUM_POWER = BUILDER.defineInRange("Vacuum Packaging Machine Energy Usage", 5, 1, 1000000);
+        BUILDER.pop();
+
+        BUILDER.push("Generator");
+        GENERATOR_RATE = BUILDER.comment("Energy generated per working tick (FE).")
+                .defineInRange("Generation Rate", 150, 1, 1000000);
+        GENERATOR_CAPACITY = BUILDER.defineInRange("Energy Capacity", 120000, 1, 100000000);
+        GENERATOR_OUTPUT = BUILDER.comment("Shared output for adjacent and wireless receivers per tick (FE).")
+                .defineInRange("Output Rate", 200, 1, 1000000);
+        GENERATOR_RANGE = BUILDER.defineInRange("Wireless Range", 16, 1, 128);
+        GENERATOR_REFRESH_INTERVAL = BUILDER.defineInRange("Wireless Refresh Interval", 20, 1, 1200);
+        GENERATOR_ALCOHOL_BURN_TIME = BUILDER.comment("Number of working ticks per alcohol item.")
+                .defineInRange("Alcohol Burn Time", 600, 1, 1000000);
+        BUILDER.pop();
 
         SPEC = BUILDER.build();
     }

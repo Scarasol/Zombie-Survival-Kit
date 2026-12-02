@@ -3,7 +3,6 @@ package com.scarasol.zombiekit.block;
 import com.scarasol.zombiekit.block.entity.ShortwaveRadioBlockEntity;
 import com.scarasol.zombiekit.init.ZombieKitBlockEntities;
 import com.scarasol.zombiekit.init.ZombieKitBlocks;
-import com.scarasol.zombiekit.init.ZombieKitSounds;
 import com.scarasol.zombiekit.network.MapVariables;
 import com.scarasol.zombiekit.network.NetworkHandler;
 import com.scarasol.zombiekit.network.SyncBlockPacket;
@@ -11,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -95,9 +93,10 @@ public class ShortwaveRadioBlock extends BaseEntityBlock{
         int nearestDistance = Integer.MAX_VALUE;
         int x = pos.getX();
         int z = pos.getZ();
-        for (BlockPos radio : levelRadios){
-            if (!(world.getBlockState(radio).getBlock() == ZombieKitBlocks.SHORTWAVE_RADIO.get())){
-                removeRadio(radio, world);
+        for (BlockPos radio : new HashSet<>(levelRadios)){
+            if (!world.hasChunkAt(radio) || !world.getBlockState(radio).is(ZombieKitBlocks.SHORTWAVE_RADIO.get()) || !world.getBlockState(radio).getValue(TURN_ON)){
+                if (!world.isClientSide)
+                    removeRadio(radio, world);
                 continue;
             }
             int distance = Math.abs(x - radio.getX()) + Math.abs(z - radio.getZ());
@@ -159,34 +158,11 @@ public class ShortwaveRadioBlock extends BaseEntityBlock{
 
 
     @Override
-    public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block block, BlockPos blockPos2, boolean bl) {
-        boolean bl2 = world.hasNeighborSignal(pos) || world.hasNeighborSignal(pos.above());
-        if (!bl2 && blockstate.getValue(TURN_ON)){
-            removeRadio(pos, world);
-            if (world.getBlockEntity(pos) instanceof ShortwaveRadioBlockEntity blockEntity)
-                blockEntity.clearTime();
-            world.setBlock(pos, blockstate.setValue(TURN_ON, false), 3);
-        }else if (bl2 && !blockstate.getValue(TURN_ON)){
-            addRadio(pos, world);
-            world.setBlock(pos, blockstate.setValue(TURN_ON, true), 3);
-            world.playSound(null, pos, ZombieKitSounds.radio_static.get(), SoundSource.BLOCKS, 1, 1);
-        }
-    }
-
-    @Override
-    public void onPlace(BlockState blockstate, Level world, BlockPos pos, BlockState oldState, boolean moving) {
-        super.onPlace(blockstate, world, pos, oldState, moving);
-        world.scheduleTick(pos, this, 20);
-    }
-
-    @Override
     public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean isMoving) {
         if (state.getBlock() != newState.getBlock()) {
-            if(state.getValue(TURN_ON))
+            if(!world.isClientSide && hasRadio(pos, world))
                 removeRadio(pos, world);
             super.onRemove(state, world, pos, newState, isMoving);
-        }else if(state.getValue(TURN_ON) && !newState.getValue(TURN_ON)){
-            removeRadio(pos, world);
         }
     }
 
@@ -204,10 +180,6 @@ public class ShortwaveRadioBlock extends BaseEntityBlock{
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        if (context.getLevel().hasNeighborSignal(context.getClickedPos()) || context.getLevel().hasNeighborSignal(context.getClickedPos().above())){
-            addRadio(context.getClickedPos(), context.getLevel());
-            return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(TURN_ON, true);
-        }
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()).setValue(TURN_ON, false);
     }
 

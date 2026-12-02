@@ -1,6 +1,5 @@
 package com.scarasol.zombiekit.block.entity;
 
-import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.block.ShortwaveRadioBlock;
 import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.init.ZombieKitBlockEntities;
@@ -28,7 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.NaturalSpawner;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -37,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ShortwaveRadioBlockEntity extends BlockEntity implements MenuProvider {
+public class ShortwaveRadioBlockEntity extends EnergyBlockEntity implements MenuProvider {
 
     private BlockPos currentPos;
     private int times;
@@ -45,7 +44,7 @@ public class ShortwaveRadioBlockEntity extends BlockEntity implements MenuProvid
     private final Map<Mob, BlockPos> survivorsNeedMove = new HashMap<>();
 
     public ShortwaveRadioBlockEntity(BlockPos position, BlockState state) {
-        super(ZombieKitBlockEntities.SHORTWAVE_RADIO.get(), position, state);
+        super(ZombieKitBlockEntities.SHORTWAVE_RADIO.get(), position, state, CommonConfig.RADIO_CAPACITY::get);
     }
 
     public void setContent(String content) {
@@ -68,6 +67,7 @@ public class ShortwaveRadioBlockEntity extends BlockEntity implements MenuProvid
 
     @Override
     public void load(CompoundTag compoundTag) {
+        super.load(compoundTag);
         if (compoundTag.contains("Time")) {
             times = compoundTag.getInt("Time");
         }
@@ -85,16 +85,22 @@ public class ShortwaveRadioBlockEntity extends BlockEntity implements MenuProvid
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-        return new ShortwaveRadioMenu(id, inventory, new FriendlyByteBuf(Unpooled.buffer()).writeBlockPos(getBlockPos()));
-    }
-
-    public void clearTime() {
-        times = 0;
-        setChanged();
+        return new ShortwaveRadioMenu(id, inventory, new FriendlyByteBuf(Unpooled.buffer()).writeBlockPos(getBlockPos()), this);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState blockState, ShortwaveRadioBlockEntity blockEntity) {
-        if (blockState.getValue(ShortwaveRadioBlock.TURN_ON)) {
+        boolean working = blockEntity.energyStorage.consume(CommonConfig.RADIO_POWER.get(), ItemStack.EMPTY);
+        if (working != blockState.getValue(ShortwaveRadioBlock.TURN_ON))
+            level.setBlock(pos, blockState.setValue(ShortwaveRadioBlock.TURN_ON, working), 3);
+        if (working && !ShortwaveRadioBlock.hasRadio(pos, level))
+            ShortwaveRadioBlock.addRadio(pos, level);
+        else if (!working && ShortwaveRadioBlock.hasRadio(pos, level))
+            ShortwaveRadioBlock.removeRadio(pos, level);
+        if (!working && blockEntity.times != 0) {
+            blockEntity.times = 0;
+            blockEntity.setChanged();
+        }
+        if (working) {
             if (level.getGameTime() % 20 == 0) {
                 level.playSound(null, pos, ZombieKitSounds.radio_static.get(), SoundSource.BLOCKS, 1, 1);
                 int time = blockEntity.times;
@@ -132,6 +138,13 @@ public class ShortwaveRadioBlockEntity extends BlockEntity implements MenuProvid
         }
 
         blockEntity.moveSurvivors();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        if (level != null && !level.isClientSide && ShortwaveRadioBlock.hasRadio(worldPosition, level))
+            ShortwaveRadioBlock.removeRadio(worldPosition, level);
+        super.onChunkUnloaded();
     }
 
     public boolean spawnSurvivors(Level level, BlockPos pos, RandomSource random){

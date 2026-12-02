@@ -72,6 +72,8 @@ public class VacuumPackagingMachineScreen extends AbstractContainerScreen<Vacuum
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 4210752, false);
+        String energy = menu.getEnergy() + "/" + menu.getMaxEnergy() + " FE";
+        guiGraphics.drawString(this.font, energy, 171 - this.font.width(energy), 21, 4210752, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY + 10, 4210752, false);
     }
 }

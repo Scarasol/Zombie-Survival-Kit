@@ -4,6 +4,7 @@ import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.util.SonaMath;
 import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.api.FixedVehicle;
+import com.scarasol.zombiekit.client.HeavyMachineGunRecoil;
 import com.scarasol.zombiekit.entity.projectile.HeavyMachineGunAmmoEntity;
 import com.scarasol.zombiekit.init.ZombieKitEntities;
 import com.scarasol.zombiekit.init.ZombieKitItems;
@@ -103,11 +104,11 @@ public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, Fixed
         List<Entity> passengers = getPassengers();
         if (passengers.size() != 0 && passengers.get(0) instanceof LivingEntity passenger) {
             turnGunpoint(passenger);
-            if (passenger instanceof Player player && fire) {
+            if (!level().isClientSide() && passenger instanceof Player player && fire) {
                 if (coolDownTime++ % 4 == 0) {
                     if (checkCanFire(player)) {
                         fire();
-                    } else if (!level().isClientSide())
+                    } else
                         level().playSound(null, player.getX(), player.getY(), player.getZ(), ZombieKitSounds.heavy_machine_gun_trigger.get(), SoundSource.BLOCKS, 1, 1);
                 }
             } else {
@@ -253,11 +254,16 @@ public class HeavyMachineGunEntity extends Mechanics implements GeoEntity, Fixed
                 if (!(this.hasEffect(SonaMobEffects.FROST.get()) || this.isFreezing()))
                     this.temperature = Math.min(temperature + 0.9, 100);
             }
-            if (passengers.get(0) instanceof Player player) {
-                player.turn(Mth.nextFloat(this.level().getRandom(), -8f, 8f), Mth.nextFloat(this.level().getRandom(), -10, -5));
-            }
         }
         triggerAnim("procedureController", "shoot");
+    }
+
+    @Override
+    public void triggerAnim(String controllerName, String animName) {
+        GeoEntity.super.triggerAnim(controllerName, animName);
+        if (level().isClientSide() && "procedureController".equals(controllerName) && "shoot".equals(animName)) {
+            HeavyMachineGunRecoil.onFire(this);
+        }
     }
 
     public boolean canSee(Entity livingEntity) {

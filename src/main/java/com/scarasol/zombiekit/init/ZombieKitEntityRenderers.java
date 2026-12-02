@@ -1,6 +1,7 @@
 package com.scarasol.zombiekit.init;
 
 import com.scarasol.zombiekit.block.entity.MortarRackBlockEntity;
+import com.scarasol.zombiekit.block.entity.GeneratorBlockEntity;
 import com.scarasol.zombiekit.client.model.ZombieKitGeoBlockModel;
 import com.scarasol.zombiekit.client.renderer.*;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -29,6 +30,7 @@ public class ZombieKitEntityRenderers {
         event.registerEntityRenderer(ZombieKitEntities.MORTAR_SHELL.get(), MortarShellRenderer::new);
         event.registerEntityRenderer(ZombieKitEntities.MORTAR.get(), MortarRenderer::new);
         event.registerBlockEntityRenderer((BlockEntityType<MortarRackBlockEntity>)ZombieKitBlockEntities.MORTAR_RACK.get(), context -> new ZombieKitGeoBlockRenderer<>(new ZombieKitGeoBlockModel<>()));
+        event.registerBlockEntityRenderer((BlockEntityType<GeneratorBlockEntity>)ZombieKitBlockEntities.GENERATOR.get(), context -> new ZombieKitGeoBlockRenderer<>(new ZombieKitGeoBlockModel<>()));
 
 
 

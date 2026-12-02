@@ -1,337 +1,429 @@
 package com.scarasol.zombiekit.client.shaders;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.GlConst;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.logging.LogUtils;
 import com.scarasol.zombiekit.ZombieKitMod;
-import com.scarasol.zombiekit.mixin.LevelRendererAccessor;
-import com.scarasol.zombiekit.mixin.RenderChunkInfoAccessor;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.client.Camera;
+import com.scarasol.zombiekit.api.client.ThermalEntityRenderer;
+import com.scarasol.zombiekit.init.ZombieKitTags;
+import com.scarasol.zombiekit.mixin.EntityShadowAccessor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.EffectInstance;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.PostChain;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
+import net.minecraft.client.renderer.PostPass;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.fml.ModList;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.renderer.GeoRenderer;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import org.slf4j.Logger;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.io.IOException;
 
-/**
- * @author Scarasol
- */
-@Mod.EventBusSubscriber(value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
-public class ThermalShader implements ResourceManagerReloadListener {
-    private static final ResourceLocation THERMAL_EFFECT = new ResourceLocation("zombiekit", "shaders/post/thermal.json");
-    private static final String BLOCK_TARGET = "thermal_buffer";
-    private static final String ENTITY_TARGET = "thermal_entity_buffer";
-    private static boolean isActive = false;
-    private static PostChain thermalChain;
-    private static int lastWidth = 0;
-    private static int lastHeight = 0;
-    private static boolean seeThroughWalls = true;
+@Mod.EventBusSubscriber(modid = ZombieKitMod.MODID, value = Dist.CLIENT)
+public final class ThermalShader {
+    private static final ResourceLocation EFFECT = new ResourceLocation("zombiekit", "shaders/post/thermal.json");
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Matrix4f inverseViewProjection = new Matrix4f();
+    private static boolean active = true;
+    private static boolean seeThroughWalls;
+    private static boolean failed;
+    private static boolean frameReady;
+    private static boolean renderingEntities;
+    private static boolean renderingMaterials;
+    private static boolean hasParticleVeil;
+    private static boolean renderingParticleVeil;
+    private static int previousLightTexture;
+    static ShaderInstance surfaceShader;
+    private static HeatChain chain;
+    private static BlockHeatAtlas atlas;
+    private static int width;
+    private static int height;
 
-    private static final Map<ChunkPos, LuminousCache> LUMINOUS_CACHE = new ConcurrentHashMap<>();
-    private static final List<LuminousBlock> VISIBLE_LUMINOUS_BLOCKS = new ArrayList<>();
+    private static final class HeatChain extends PostChain {
+        PostPass heatPass;
+        final DynamicTexture materialLight;
 
+        HeatChain(Minecraft mc) throws IOException {
+            super(mc.getTextureManager(), mc.getResourceManager(), mc.getMainRenderTarget(), EFFECT);
+            materialLight = new DynamicTexture(16, 16, false);
+            materialLight.getPixels().fillRect(0, 0, 16, 16, -1);
+            materialLight.upload();
+        }
 
-    private record LuminousBlock(BlockState state, ChunkPos chunkPos, int emission, int color, int worldX, int worldY,
-                                 int worldZ) {
-    }
+        @Override
+        public void close() {
+            materialLight.close();
+            super.close();
+        }
 
-    private record LuminousCache(List<LuminousBlock> blocks) {
-    }
-
-    public static void setSeeThroughWalls(boolean seeThrough) {
-        seeThroughWalls = seeThrough;
-    }
-
-    public static void setActive(boolean active) {
-        if (isActive != active) {
-            isActive = active;
-            if (!active) {
-                cleanup();
+        @Override
+        public PostPass addPass(String name, RenderTarget in, RenderTarget out) throws IOException {
+            PostPass pass = super.addPass(name, in, out);
+            if ("zombiekit:thermal".equals(name)) {
+                heatPass = pass;
             }
+            return pass;
         }
     }
 
-    private static void cleanup() {
-        if (thermalChain != null) {
-            thermalChain.close();
-            thermalChain = null;
+    public static void setSeeThroughWalls(boolean enabled) {
+        seeThroughWalls = enabled;
+    }
+
+    public static void setActive(boolean enabled) {
+        if (active != enabled) {
+            active = enabled;
+            reset();
         }
     }
 
     public static boolean isActive() {
-        return isActive;
+        return active && !failed;
     }
 
-    @Override
-    public void onResourceManagerReload(ResourceManager resourceManager) {
-        cleanup();
+    public static boolean isRenderingEntities() {
+        return renderingEntities;
+    }
+
+    public static boolean shouldDrawParticle(boolean blocksVision) {
+        if (!renderingParticleVeil && !blocksVision) hasParticleVeil = true;
+        return renderingParticleVeil != blocksVision;
+    }
+
+    private static void reset() {
+        endMaterialPass();
+        frameReady = false;
+        failed = false;
+        if (chain != null) {
+            chain.close();
+        }
+        if (atlas != null) {
+            atlas.close();
+        }
+        chain = null;
+        atlas = null;
+    }
+
+    @Mod.EventBusSubscriber(modid = ZombieKitMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Resources {
+        @SubscribeEvent
+        public static void registerShaders(RegisterShadersEvent event) throws IOException {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(ZombieKitMod.MODID,
+                    "thermal_surface"), DefaultVertexFormat.POSITION_TEX_COLOR), shader -> surfaceShader = shader);
+        }
+
+        @SubscribeEvent
+        public static void register(RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> reset());
+        }
+    }
+
+    public static void beginMaterialPass() {
+        hasParticleVeil = false;
+        Minecraft mc = Minecraft.getInstance();
+        if (!isActive() || mc.level == null) {
+            return;
+        }
+        try {
+            ensureChain(mc);
+            previousLightTexture = RenderSystem.getShaderTexture(2);
+            renderingMaterials = true;
+        } catch (Exception e) {
+            disableOnError(e);
+        } finally {
+            mc.getMainRenderTarget().bindWrite(true);
+        }
+    }
+
+    public static void bindMaterialLight() {
+        if (renderingMaterials) {
+            RenderSystem.setShaderTexture(2, chain.materialLight.getId());
+        }
+    }
+
+    private static void endMaterialPass() {
+        if (renderingMaterials) {
+            if (RenderSystem.getShaderTexture(2) == chain.materialLight.getId()) {
+                RenderSystem.setShaderTexture(2, previousLightTexture);
+            }
+            renderingMaterials = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void materialFog(ViewportEvent.ComputeFogColor event) {
+        if (renderingMaterials) {
+            event.setRed(0.2F);
+            event.setGreen(0.2F);
+            event.setBlue(0.2F);
+        }
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ClientLevel) {
+            reset();
+        }
+    }
+
+    @SubscribeEvent
+    public static void chunkLoaded(ChunkEvent.Load event) {
+        chunkChanged(event);
+    }
+
+    @SubscribeEvent
+    public static void chunkUnloaded(ChunkEvent.Unload event) {
+        chunkChanged(event);
+    }
+
+    private static void chunkChanged(ChunkEvent event) {
+        if (event.getLevel() instanceof ClientLevel level && atlas != null && event.getChunk() instanceof LevelChunk chunk) {
+            atlas.chunkChanged(level, chunk, event instanceof ChunkEvent.Load);
+        }
+    }
+
+    public static void blockChanged(ClientLevel level, BlockPos pos) {
+        if (atlas != null) {
+            atlas.changed(level, pos);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tagsUpdated(TagsUpdatedEvent event) {
+        if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED && atlas != null) {
+            atlas.invalidate();
+        }
+    }
+
+    private static void ensureChain(Minecraft mc) throws IOException {
+        RenderTarget main = mc.getMainRenderTarget();
+        if (chain == null) {
+            chain = new HeatChain(mc);
+            if (chain.heatPass == null) {
+                throw new IOException("Missing thermal pass");
+            }
+            atlas = new BlockHeatAtlas();
+            // Both lookups use textureSize; storage can grow as hot sections enter the view.
+            chain.heatPass.addAuxAsset("HeatAtlas", atlas::textureId, 1, 1);
+            chain.heatPass.addAuxAsset("HeatDirectory", atlas::directoryId, 1, 1);
+            width = height = -1;
+        }
+        if (main.width != width || main.height != height) {
+            width = main.width;
+            height = main.height;
+            chain.resize(width, height);
+        }
     }
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        setSeeThroughWalls(false);
-        setActive(true);
-        if (!isActive) {
+        if (!isActive()) {
             return;
         }
-
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            collectVisibleLuminousBlocks();
-            prepareAndRenderEntities(event.getPoseStack(), event.getPartialTick());
-        }
-    }
-
-
-    @SubscribeEvent
-    public static void onRenderGui(RenderGuiEvent.Pre event) {
-        if (!isActive || thermalChain == null) {
-            return;
-        }
-        applyPostProcess(event.getPartialTick());
-        RenderSystem.depthMask(true);
-        RenderSystem.clear(GlConst.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-
-    }
-
-    private static boolean ensureChain(Minecraft mc) {
-        if (thermalChain == null) {
-            try {
-                thermalChain = new PostChain(mc.getTextureManager(), mc.getResourceManager(), mc.getMainRenderTarget(), THERMAL_EFFECT);
-                thermalChain.resize(mc.getWindow().getWidth(), mc.getWindow().getHeight());
-                lastWidth = mc.getWindow().getWidth();
-                lastHeight = mc.getWindow().getHeight();
-            } catch (Exception e) {
-                e.printStackTrace();
-                isActive = false;
-                return false;
-            }
-        }
-
-        if (lastWidth != mc.getWindow().getWidth() || lastHeight != mc.getWindow().getHeight()) {
-            lastWidth = mc.getWindow().getWidth();
-            lastHeight = mc.getWindow().getHeight();
-            thermalChain.resize(lastWidth, lastHeight);
-        }
-        return true;
-    }
-
-    private static void prepareAndRenderEntities(PoseStack poseStack, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return;
         }
-
-        if (!ensureChain(mc)) {
-            return;
-        }
-
-        // 获取 Buffer
-        RenderTarget blockBuffer = thermalChain.getTempTarget(BLOCK_TARGET);
-        RenderTarget entityBuffer = thermalChain.getTempTarget(ENTITY_TARGET);
-        if (blockBuffer == null || entityBuffer == null) {
-            return;
-        }
-
-        prepareRenderTarget(blockBuffer, mc);
-        prepareRenderTarget(entityBuffer, mc);
-
-        Camera camera = mc.gameRenderer.getMainCamera();
-        Vec3 cameraPos = camera.getPosition();
-
-        poseStack.pushPose();
-
-//        RenderSystem.enablePolygonOffset();
-//        RenderSystem.polygonOffset(-1.0F, -1.0F);
-        mc.getEntityRenderDispatcher().setRenderShadow(false);
-        blockBuffer.bindWrite(true);
-        MultiBufferSource.BufferSource bufferSource = mc.renderBuffers().bufferSource();
-        renderLuminousBlocks(mc, poseStack, bufferSource, cameraPos);
-        bufferSource.endBatch();
-
-        entityBuffer.bindWrite(true);
-        MultiBufferSource.BufferSource entitySource = mc.renderBuffers().bufferSource();
-        for (Entity entity : mc.level.entitiesForRendering()) {
-            if (isHotEntity(entity)) {
-                double lerpX = Mth.lerp(partialTick, entity.xo, entity.getX());
-                double lerpY = Mth.lerp(partialTick, entity.yo, entity.getY());
-                double lerpZ = Mth.lerp(partialTick, entity.zo, entity.getZ());
-
-                mc.getEntityRenderDispatcher().render(
-                        entity,
-                        lerpX - cameraPos.x,
-                        lerpY - cameraPos.y,
-                        lerpZ - cameraPos.z,
-                        entity.getViewYRot(partialTick),
-                        partialTick,
-                        poseStack,
-                        entitySource,
-                        15728880
-                );
-            }
-        }
-
-        entitySource.endBatch();
-//        RenderSystem.disablePolygonOffset();
-        poseStack.popPose();
-
-        mc.getMainRenderTarget().bindWrite(true);
-    }
-
-
-
-    private static void applyPostProcess(float partialTick) {
-        if (thermalChain == null) {
-            return;
-        }
-
         try {
-            thermalChain.process(partialTick);
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+                frameReady = false;
+                RenderTarget main = mc.getMainRenderTarget();
+                RenderTarget terrain = chain.getTempTarget("world_depth");
+                terrain.setClearColor(0, 0, 0, 0);
+                terrain.clear(Minecraft.ON_OSX);
+                copyDepth(main, terrain);
+                Vec3 camera = event.getCamera().getPosition();
+                EffectInstance effect = chain.heatPass.getEffect();
+                inverseViewProjection.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
+                effect.safeGetUniform("InverseViewProjection").set(inverseViewProjection);
+                float tick = event.getPartialTick();
+                float sunAngle = mc.level.getSunAngle(tick);
+                float sunHeight = Mth.cos(sunAngle);
+                boolean normalSky = mc.level.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL;
+                boolean sky = normalSky && event.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE;
+                float rain = mc.level.getRainLevel(tick);
+                float weatherScale = (1.0F - 0.5F * rain) * (1.0F - mc.level.getThunderLevel(tick));
+                effect.safeGetUniform("Daylight").set(normalSky ? daylight(mc.level.getDayTime()) * weatherScale : 0.0F);
+                effect.safeGetUniform("ThermalSky").set(-Mth.sin(sunAngle), sunHeight,
+                        1.0F - rain, sky ? 1.0F : 0.0F);
+                atlas.prepare(mc.level, camera, effect);
+                terrain.bindWrite(true);
+                atlas.surfaces.draw(camera, event.getPoseStack().last().pose(), event.getProjectionMatrix(),
+                        event.getFrustum(), main.getDepthTextureId());
+                renderEntities(mc, event, camera);
+                effect.safeGetUniform("HasParticleVeil").set(hasParticleVeil ? 1.0F : 0.0F);
+                if (hasParticleVeil) {
+                    drawParticleVeil(mc, event);
+                }
+                frameReady = true;
+            }
         } catch (Exception e) {
-            e.printStackTrace();
-            cleanup();
+            disableOnError(e);
+            mc.getMainRenderTarget().bindWrite(true);
         }
-
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
     }
 
-    private static boolean isHotEntity(Entity entity) {
-        if (entity == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            return false;
+    private static float daylight(long dayTime) {
+        // Unwrap sunrise across tick zero. Both horizon times include the edge of the solar disk.
+        int time = Math.floorMod(dayTime, 24000);
+        if (time >= 22950) time -= 24000;
+        float phase;
+        if (time < 6000) {
+            phase = (time + 1050) / 7050.0F;
+        } else if (time <= 13050) {
+            return 1.0F;
+        } else if (time < 18000) {
+            phase = (18000 - time) / 4950.0F;
+        } else {
+            return 0.0F;
         }
-//        return entity instanceof LivingEntity || entity.isOnFire();
-        return true;
+        return phase * phase * (3.0F - 2.0F * phase);
     }
 
-    private static void prepareRenderTarget(RenderTarget target, Minecraft mc) {
-        target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+    public static void finishFrame(float partialTick, boolean hasHandDepth) {
+        endMaterialPass();
+        if (!frameReady) {
+            return;
+        }
+        frameReady = false;
+        try {
+            chain.heatPass.getEffect().safeGetUniform("HasHandDepth").set(hasHandDepth ? 1.0F : 0.0F);
+            RenderSystem.disableBlend();
+            chain.process(partialTick);
+        } catch (Exception e) {
+            disableOnError(e);
+        } finally {
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+        }
+    }
+
+    private static void disableOnError(Exception e) {
+        reset();
+        failed = true;
+        LOGGER.error("Thermal effect disabled until reload or reactivation", e);
+    }
+
+    private static void copyDepth(RenderTarget main, RenderTarget target) {
+        if (main.isStencilEnabled() && !target.isStencilEnabled()) {
+            target.enableStencil();
+        }
+        target.copyDepthFrom(main);
+    }
+
+    private static void drawParticleVeil(Minecraft mc, RenderLevelStageEvent event) {
+        RenderTarget main = mc.getMainRenderTarget();
+        RenderTarget veil = chain.getTempTarget("particle_veil");
+        veil.setClearColor(0, 0, 0, 0);
+        veil.clear(Minecraft.ON_OSX);
+        copyDepth(main, veil);
+        try {
+            veil.bindWrite(true);
+            renderingParticleVeil = true;
+            mc.particleEngine.render(event.getPoseStack(), mc.renderBuffers().bufferSource(), mc.gameRenderer.lightTexture(),
+                    event.getCamera(), event.getPartialTick(), event.getFrustum());
+        } finally {
+            renderingParticleVeil = false;
+            main.bindWrite(true);
+        }
+    }
+
+    private static void renderEntities(Minecraft mc, RenderLevelStageEvent event, Vec3 camera) {
+        RenderTarget main = mc.getMainRenderTarget();
+        RenderTarget target = chain.getTempTarget("thermal_entity_buffer");
+        target.setClearColor(0, 0, 0, 0);
         target.clear(Minecraft.ON_OSX);
         if (!seeThroughWalls) {
-            if (mc.getMainRenderTarget().isStencilEnabled() && !target.isStencilEnabled()) {
-                target.enableStencil();
-            }
-
-            try {
-                target.copyDepthFrom(mc.getMainRenderTarget());
-            } catch (Throwable ignored) {
-                seeThroughWalls = true;
-            }
+            copyDepth(main, target);
         }
-    }
-
-    public static void recordLuminousBlock(BlockAndTintGetter level, BlockState state, BlockPos pos, int emission) {
-        if (emission <= 0) {
-            return;
-        }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            return;
-        }
-        ChunkPos chunkPos = new ChunkPos(pos);
-        MapColor mapColor = state.getMapColor(level, pos);
-        int color = mapColor != null ? mapColor.col : MapColor.NONE.col;
-        LUMINOUS_CACHE.compute(chunkPos, (cp, cache) -> {
-            List<LuminousBlock> list = cache == null ? new ArrayList<>() : new ArrayList<>(cache.blocks());
-
-            list.add(new LuminousBlock(state, chunkPos, emission, color, pos.getX(), pos.getY(), pos.getZ()));
-            return new LuminousCache(list);
-        });
-    }
-
-    private static void collectVisibleLuminousBlocks() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !(mc.levelRenderer instanceof LevelRendererAccessor accessor)) {
-            return;
-        }
-
-        ObjectArrayList<?> infos = accessor.zombiekit$getRenderChunksInFrustum();
-        if (infos == null) {
-            return;
-        }
-
-
-        VISIBLE_LUMINOUS_BLOCKS.clear();
-        for (Object info : infos) {
-            if (!(info instanceof RenderChunkInfoAccessor infoAccessor)) {
-                continue;
-            }
-            ChunkRenderDispatcher.RenderChunk renderChunk = infoAccessor.zombiekit$getChunk();
-            ChunkPos chunkPos = new ChunkPos(renderChunk.getOrigin());
-            LuminousCache cache = LUMINOUS_CACHE.get(chunkPos);
-            if (cache == null) {
-                continue;
-            }
-            List<LuminousBlock> validBlocks = new ArrayList<>();
-            for (LuminousBlock block : cache.blocks()) {
-                BlockPos pos = new BlockPos(block.worldX(), block.worldY(), block.worldZ());
-                BlockState currentState = mc.level.getBlockState(pos);
-                int emission = currentState.getLightEmission(mc.level, pos);
-                if (!currentState.isAir() && emission > 0) {
-                    MapColor mapColor = currentState.getMapColor(mc.level, pos);
-                    int color = mapColor != null ? mapColor.col : MapColor.NONE.col;
-                    validBlocks.add(new LuminousBlock(currentState, chunkPos, emission, color, block.worldX(), block.worldY(), block.worldZ()));
+        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
+        boolean shadow = ((EntityShadowAccessor) dispatcher).zombiekit$shouldRenderShadow();
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        try {
+            target.bindWrite(true);
+            dispatcher.setRenderShadow(false);
+            renderingEntities = true;
+            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+            float tick = event.getPartialTick();
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                if (!isHotEntity(entity, dispatcher)) {
+                    continue;
                 }
+                if (entity == mc.player && mc.options.getCameraType().isFirstPerson()) {
+                    continue;
+                }
+                if (!dispatcher.shouldRender(entity, event.getFrustum(), camera.x, camera.y, camera.z)) {
+                    continue;
+                }
+                drawEntityHeat(entity, dispatcher, camera, tick, pose, buffers);
             }
-            if (validBlocks.isEmpty()) {
-                LUMINOUS_CACHE.remove(chunkPos);
-                continue;
-            }
-            if (validBlocks.size() != cache.blocks().size()) {
-                LUMINOUS_CACHE.put(chunkPos, new LuminousCache(validBlocks));
-            }
-            VISIBLE_LUMINOUS_BLOCKS.addAll(validBlocks);
+            buffers.endBatch();
+        } finally {
+            renderingEntities = false;
+            dispatcher.setRenderShadow(shadow);
+            pose.popPose();
+            main.bindWrite(true);
         }
     }
 
-    private static void renderLuminousBlocks(Minecraft mc, PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, Vec3 cameraPos) {
-        if (VISIBLE_LUMINOUS_BLOCKS.isEmpty()) {
-            return;
+    private static boolean isHotEntity(Entity entity, EntityRenderDispatcher dispatcher) {
+        if (entity.getType().is(ZombieKitTags.THERMAL_ENTITY_BLACKLIST)) return false;
+        return entity instanceof LivingEntity || entity.isOnFire() || entity instanceof GeoAnimatable
+                || dispatcher.getRenderer(entity) instanceof ThermalEntityRenderer<?>
+                || dispatcher.getRenderer(entity) instanceof GeoRenderer<?>
+                || (ModList.get().isLoaded("superbwarfare") && WarfareVehicles.matches(entity));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Entity> void drawEntityHeat(T entity, EntityRenderDispatcher dispatcher, Vec3 camera,
+                                                          float tick, PoseStack pose, MultiBufferSource buffers) {
+        double x = Mth.lerp(tick, entity.xo, entity.getX()) - camera.x;
+        double y = Mth.lerp(tick, entity.yo, entity.getY()) - camera.y;
+        double z = Mth.lerp(tick, entity.zo, entity.getZ()) - camera.z;
+        var renderer = dispatcher.getRenderer(entity);
+        if (renderer instanceof ThermalEntityRenderer<?> thermal) {
+            Vec3 offset = renderer.getRenderOffset(entity, tick);
+            pose.pushPose();
+            try {
+                pose.translate(x + offset.x, y + offset.y, z + offset.z);
+                ((ThermalEntityRenderer<T>) thermal).renderThermal(entity, entity.getViewYRot(tick), tick, pose, buffers);
+            } finally {
+                pose.popPose();
+            }
+        } else {
+            dispatcher.render(entity, x, y, z, entity.getViewYRot(tick), tick, pose, buffers, 15728880);
         }
-        for (LuminousBlock block : VISIBLE_LUMINOUS_BLOCKS) {
-            int worldX = block.worldX();
-            int worldZ = block.worldZ();
-            int worldY = block.worldY();
-            poseStack.pushPose();
-            poseStack.translate(worldX - cameraPos.x, worldY - cameraPos.y, worldZ - cameraPos.z);
-            BlockRenderDispatcher dispatcher = mc.getBlockRenderer();
-//            float heatFactor = Mth.clamp(block.emission() / 15.0f, 0.4f, 1.0f);
-//            boolean isLava = block.state().getFluidState().is(FluidTags.LAVA);
-//            float boost = isLava ? 0.8f : 0.25f;
-//            float r = Mth.clamp(1.0f + boost * heatFactor, 1.0f, 1.8f);
-//            float g = Mth.clamp(1.0f + boost * 0.7f * heatFactor, 1.0f, 1.5f);
-//            float b = Mth.clamp(1.0f + boost * 0.4f * heatFactor, 1.0f, 1.3f);
-//            RenderSystem.setShaderColor(r, g, b, 1.0f);
-            dispatcher.renderSingleBlock(block.state(), poseStack, bufferSource, 15728880, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-//            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-            poseStack.popPose();
+    }
+
+    private static final class WarfareVehicles {
+        static boolean matches(Entity entity) {
+            return entity instanceof com.atsuishio.superbwarfare.entity.vehicle.base.VehicleEntity;
         }
     }
 }

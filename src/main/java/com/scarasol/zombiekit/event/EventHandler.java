@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.manager.RustManager;
 import com.scarasol.sona.util.SonaRenderer;
+import com.scarasol.zombiekit.api.UvLampLevel;
 import com.scarasol.zombiekit.block.InjectorBlock;
 import com.scarasol.zombiekit.block.ShortwaveRadioBlock;
 import com.scarasol.zombiekit.client.renderer.FlameThrowerRenderer;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.EntityHitResult;
@@ -51,8 +53,11 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.living.*;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.event.level.ChunkWatchEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -96,6 +101,41 @@ public class EventHandler {
     }
 
     @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.level instanceof UvLampLevel level) {
+            level.getUvLampManager().tick();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (event.getLevel() instanceof UvLampLevel level && event.getChunk() instanceof LevelChunk chunk) {
+            level.getUvLampManager().chunkLoaded(chunk.getPos(), event.isNewChunk());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof UvLampLevel level) {
+            level.getUvLampManager().chunkUnloaded(event.getChunk().getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkWatch(ChunkWatchEvent.Watch event) {
+        if (event.getLevel() instanceof UvLampLevel level) {
+            level.getUvLampManager().syncChunk(event.getPlayer(), event.getPos());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeave(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof UvLampLevel level && event.getEntity() instanceof UvLampEntity uvLamp) {
+            level.getUvLampManager().remove(uvLamp);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerLoggedIn(EntityJoinLevelEvent event) {
         Level level = event.getEntity().level();
         if (!level.isClientSide() && event.getEntity() instanceof ServerPlayer player) {
@@ -130,10 +170,9 @@ public class EventHandler {
         Player player = Minecraft.getInstance().player;
         if (event.getButton() == 0 && player != null && Minecraft.getInstance().screen == null) {
             if (!(player.hasEffect(SonaMobEffects.STUN.get()) || (player.hasEffect(SonaMobEffects.SLIMINESS.get()) && player.hasEffect(SonaMobEffects.FROST.get())))) {
-                if (player.getVehicle() instanceof HeavyMachineGunEntity heavyMachineGunEntity) {
+                if (player.getVehicle() instanceof HeavyMachineGunEntity) {
                     NetworkHandler.PACKET_HANDLER.sendToServer(new MouseInputPacket(0, event.getAction()));
                     event.setCanceled(true);
-                    heavyMachineGunEntity.setFire(event.getAction() == 1);
                 }else if (player.getMainHandItem().getItem() instanceof Flamethrower) {
                     NetworkHandler.PACKET_HANDLER.sendToServer(new MouseInputPacket(0, event.getAction()));
                     event.setCanceled(true);

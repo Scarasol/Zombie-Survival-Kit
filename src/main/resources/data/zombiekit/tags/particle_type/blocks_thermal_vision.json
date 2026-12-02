@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:large_smoke",
+    {
+      "id": "superbwarfare:custom_smoke",
+      "required": false
+    }
+  ]
+}

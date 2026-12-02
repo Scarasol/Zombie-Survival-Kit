@@ -1,0 +1,6 @@
+{
+  "parent": "zombiekit:custom/generator",
+  "textures": {
+    "particle": "zombiekit:block/generator"
+  }
+}

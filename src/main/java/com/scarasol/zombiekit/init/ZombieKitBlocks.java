@@ -45,6 +45,7 @@ public class ZombieKitBlocks {
     public static final RegistryObject<Block> SPREAD_LIGHT = REGISTRY.register("spread_light", () -> new SpreadLight(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(-1, 3600000).lightLevel(s -> 15).noCollission().noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
     public static final RegistryObject<Block> VACUUM_PACKAGING_MACHINE = REGISTRY.register("vacuum_packaging_machine", () -> new VacuumPackagingMachineBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(1f, 3.6f).noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
     public static final RegistryObject<Block> MORTAR_RACK = REGISTRY.register("mortar_rack", () -> new MortarRackBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(1f, 3.6f).noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
+    public static final RegistryObject<Block> GENERATOR = REGISTRY.register("generator", () -> new GeneratorBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
 
     @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientSideHandler {

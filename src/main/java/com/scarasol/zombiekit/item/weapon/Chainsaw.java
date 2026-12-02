@@ -2,13 +2,16 @@ package com.scarasol.zombiekit.item.weapon;
 
 import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.scarasol.zombiekit.item.Battery;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,36 +38,73 @@ public class Chainsaw extends Item {
         super.appendHoverText(itemstack, world, list, flag);
         list.add(Component.translatable("item.zombiekit.chainsaw.description_1"));
         list.add(Component.translatable("item.zombiekit.chainsaw.description_2"));
+        list.add(Battery.energyText(getBattery(itemstack)));
+    }
+
+    @Override
+    public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
+        return Battery.createProvider(() -> Battery.getEnergy(getBattery(stack)), energy -> setEnergy(stack, energy), false);
+    }
+
+    private ItemStack getBattery(ItemStack itemStack) {
+        CompoundTag tag = itemStack.getTag();
+        if (tag != null && tag.contains("Battery")) {
+            ItemStack battery = ItemStack.of(tag.getCompound("Battery"));
+            if (battery.is(ZombieKitItems.BATTERY.get()))
+                return battery;
+        }
+        return new ItemStack(ZombieKitItems.BATTERY.get());
+    }
+
+    private void setBattery(ItemStack itemStack, ItemStack battery) {
+        itemStack.getOrCreateTag().put("Battery", battery.save(new CompoundTag()));
+    }
+
+    private void setEnergy(ItemStack itemStack, int energy) {
+        ItemStack battery = getBattery(itemStack);
+        Battery.setEnergy(battery, energy);
+        setBattery(itemStack, battery);
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Battery.energyBar(getBattery(stack));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return 0x35C96F;
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (!world.isClientSide()) {
-            if (!itemStack.getOrCreateTag().getBoolean("Power")){
+            if (!itemStack.getOrCreateTag().getBoolean("Enabled")){
                 if (player.isShiftKeyDown()){
-                    ItemStack itemOther;
-                    if (hand == InteractionHand.MAIN_HAND){
-                        itemOther = player.getItemInHand(InteractionHand.OFF_HAND);
-                    }else {
-                        itemOther = player.getItemInHand(InteractionHand.MAIN_HAND);
-                    }
+                    InteractionHand otherHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                    ItemStack itemOther = player.getItemInHand(otherHand);
                     if (itemOther.is(ZombieKitItems.BATTERY.get())){
-                        int damage = itemOther.getDamageValue();
-                        itemOther.setDamageValue(itemStack.getDamageValue());
-                        itemStack.setDamageValue(damage);
+                        ItemStack oldBattery = getBattery(itemStack);
+                        setBattery(itemStack, itemOther.copy());
+                        player.setItemInHand(otherHand, oldBattery);
                         player.getCooldowns().addCooldown(itemStack.getItem(), 140);
                         return new InteractionResultHolder(InteractionResult.PASS, itemStack);
                     }
-                }else if (itemStack.getDamageValue() >= 100){
+                }else if (Battery.getEnergy(getBattery(itemStack)) < CommonConfig.CHAINSAW_POWER.get()){
                     world.playSound(null, player.getX(), player.getY(), player.getZ(), ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("zombiekit:chainsaw_start_failed")), SoundSource.PLAYERS, 1, 1);
                     return new InteractionResultHolder(InteractionResult.PASS, itemStack);
                 }else {
-                    itemStack.getOrCreateTag().putBoolean("Power", true);
+                    itemStack.getOrCreateTag().putBoolean("Enabled", true);
                     itemStack.getOrCreateTag().putInt("CustomModelData", 1);
                 }
             }else if (player.isShiftKeyDown()){
-                itemStack.getOrCreateTag().putBoolean("Power", false);
+                itemStack.getOrCreateTag().putBoolean("Enabled", false);
                 itemStack.getOrCreateTag().putInt("CustomModelData", 0);
             }else {
                 player.startUsingItem(hand);
@@ -78,7 +118,7 @@ public class Chainsaw extends Item {
         super.inventoryTick(itemstack, world, entity, slot, selected);
         if (entity instanceof LivingEntity livingEntity){
             ItemStack offHandItem = livingEntity.getOffhandItem();
-            if ((selected || offHandItem == itemstack) && itemstack.getOrCreateTag().getBoolean("Power")){
+            if ((selected || offHandItem == itemstack) && itemstack.getOrCreateTag().getBoolean("Enabled")){
                 if (world.getGameTime() % 10 == 0){
                     if (livingEntity.isUsingItem() && livingEntity.getUseItem().is(ZombieKitItems.CHAINSAW.get())){
                         world.playSound(null, entity.getX(), entity.getY(), entity.getZ(), ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("zombiekit:chainsaw_attack")), SoundSource.PLAYERS, 0.6f, 1);
@@ -87,23 +127,27 @@ public class Chainsaw extends Item {
                     }
                 }
                 if (!world.isClientSide() && livingEntity instanceof Player player && !player.getAbilities().instabuild){
-                    if (world.getGameTime() % CommonConfig.CHAINSAW_POWER.get() == 0) {
-                        if (itemstack.hurt(4, world.getRandom(), null)) {
-                            itemstack.shrink(1);
-                        }
-
-                        if (itemstack.getDamageValue() >= 100){
-                            itemstack.getOrCreateTag().putBoolean("Power", false);
-                            itemstack.getOrCreateTag().putInt("CustomModelData", 0);
-                        }
+                    int energy = Battery.getEnergy(getBattery(itemstack));
+                    int cost = CommonConfig.CHAINSAW_POWER.get();
+                    if (energy >= cost)
+                        setEnergy(itemstack, energy - cost);
+                    else {
+                        itemstack.getOrCreateTag().putBoolean("Enabled", false);
+                        itemstack.getOrCreateTag().putInt("CustomModelData", 0);
+                        if (livingEntity.getUseItem() == itemstack)
+                            livingEntity.stopUsingItem();
                     }
                 }
             }
+            if (!world.isClientSide && !itemstack.getOrCreateTag().getBoolean("Enabled") && itemstack.getOrCreateTag().getInt("CustomModelData") != 0)
+                itemstack.getOrCreateTag().putInt("CustomModelData", 0);
         }
     }
 
     @Override
     public void onUseTick(Level level, LivingEntity livingEntity, ItemStack itemStack, int duration) {
+        if (!itemStack.getOrCreateTag().getBoolean("Enabled"))
+            return;
         double x = livingEntity.getX();
         double y = livingEntity.getY();
         double z = livingEntity.getZ();
@@ -122,11 +166,6 @@ public class Chainsaw extends Item {
                 entityiterator.hurt(livingEntity.level().damageSources().mobAttack(livingEntity), CommonConfig.CHAINSAW_DAMAGE.get().floatValue());
             }
         }
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack itemStack, ItemStack itemStack2) {
-        return itemStack2.is(ZombieKitItems.BATTERY.get());
     }
 
     @Override

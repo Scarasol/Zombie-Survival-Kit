@@ -16,7 +16,7 @@ public abstract class EntityMixin {
 
     @Inject(method = "isInvisible", at = @At("HEAD"), cancellable = true)
     private void zombiekit$thermalVisible(CallbackInfoReturnable<Boolean> cir) {
-        if (level().isClientSide() && ThermalShader.isActive()) {
+        if (level().isClientSide() && ThermalShader.isRenderingEntities()) {
             cir.setReturnValue(false);
         }
     }

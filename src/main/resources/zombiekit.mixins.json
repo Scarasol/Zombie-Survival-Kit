@@ -6,19 +6,22 @@
   "mixins": [
     "AbstractArrowMixin",
     "EntityMixin",
+    "LightEngineMixin",
     "LivingEntityMixin",
     "PillagerMixin",
     "PlayerMixin",
     "ServerLevelMixin"
   ],
   "client": [
-    "LevelRendererAccessor",
-    "LiquidBlockRendererMixin",
+    "ClientHeatUpdateMixin",
+    "EntityShadowAccessor",
     "LocalPlayerMixin",
     "MinecraftMixin",
-    "ModelBlockRendererMixin",
     "PlayerRendererMixin",
-    "RenderChunkInfoAccessor"
+    "ThermalGameRendererMixin",
+    "ThermalLightTextureMixin",
+    "ThermalParticleEngineMixin",
+    "ThermalParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

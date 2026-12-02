@@ -106,7 +106,7 @@ public class ZombieKitItems {
 
     public static final RegistryObject<Item> WRENCH = REGISTRY.register("wrench", () -> new Wrench(new Item.Properties().stacksTo(4)));
 
-    public static final RegistryObject<Item> CHAINSAW = REGISTRY.register("chainsaw", () -> new Chainsaw(new Item.Properties().stacksTo(1).durability(101).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> CHAINSAW = REGISTRY.register("chainsaw", () -> new Chainsaw(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> FLAMETHROWER = REGISTRY.register("flamethrower", () -> new Flamethrower(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     public static final RegistryObject<Item> FUEL_CANISTER = REGISTRY.register("fuel_canister", () -> new FuelCanister(new Item.Properties().durability(10000), FuelCanister.FuelType.NORMAL));
@@ -179,7 +179,7 @@ public class ZombieKitItems {
 
     public static final RegistryObject<Item> FLARE_GUN = REGISTRY.register("flare_gun", () -> new FlareGun(new Item.Properties().stacksTo(4)));
 
-    public static final RegistryObject<Item> BATTERY = REGISTRY.register("battery", () -> new Item(new Item.Properties().durability(100)));
+    public static final RegistryObject<Item> BATTERY = REGISTRY.register("battery", () -> new Battery(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> SANDPAPER = REGISTRY.register("sandpaper", () -> new Item(new Item.Properties().durability(5)));
 
@@ -209,6 +209,7 @@ public class ZombieKitItems {
 
     public static final RegistryObject<Item> VACUUM_PACKAGING_MACHINE = block(ZombieKitBlocks.VACUUM_PACKAGING_MACHINE);
     public static final RegistryObject<Item> MORTAR_RACK = REGISTRY.register("mortar_rack", () -> new ZombieKitGeoBlockItem(ZombieKitBlocks.MORTAR_RACK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GENERATOR = REGISTRY.register("generator", () -> new ZombieKitGeoBlockItem(ZombieKitBlocks.GENERATOR.get(), new Item.Properties()));
 
     public static final RegistryObject<Item> HEAVY_MACHINE_GUN_AMMO = REGISTRY.register("heavy_machine_gun_ammo", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> HEAVY_MACHINE_GUN_SUMMON = REGISTRY.register("heavy_machine_gun_summon", () -> new HeavyMachineGun(new Item.Properties().stacksTo(1)));

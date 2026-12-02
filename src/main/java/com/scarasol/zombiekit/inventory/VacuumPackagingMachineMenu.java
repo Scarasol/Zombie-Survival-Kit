@@ -34,7 +34,7 @@ public class VacuumPackagingMachineMenu extends AbstractContainerMenu implements
 
 
     public VacuumPackagingMachineMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
-        this(id, inv, extraData, new SimpleContainerData(2));
+        this(id, inv, extraData, new SimpleContainerData(6));
     }
 
     public VacuumPackagingMachineMenu(int id, Inventory inv, FriendlyByteBuf extraData, ContainerData dataAccess) {
@@ -116,6 +116,14 @@ public class VacuumPackagingMachineMenu extends AbstractContainerMenu implements
         double i = this.data.get(0);
         double j = this.data.get(1);
         return i != 0 && j != 0 ? i / j : 0;
+    }
+
+    public int getEnergy() {
+        return (data.get(2) & 65535) | ((data.get(3) & 65535) << 16);
+    }
+
+    public int getMaxEnergy() {
+        return (data.get(4) & 65535) | ((data.get(5) & 65535) << 16);
     }
 
     @Override
