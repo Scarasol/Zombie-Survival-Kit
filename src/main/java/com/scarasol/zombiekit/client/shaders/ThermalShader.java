@@ -16,6 +16,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -54,6 +59,8 @@ public final class ThermalShader {
     private static boolean seeThroughWalls;
     private static boolean failed;
     private static boolean frameReady;
+    private static boolean handHeatDrawn;
+    private static final MultiBufferSource.BufferSource handBuffers = MultiBufferSource.immediate(new BufferBuilder(1024));
     private static boolean renderingEntities;
     private static boolean renderingMaterials;
     private static boolean hasParticleVeil;
@@ -145,6 +152,7 @@ public final class ThermalShader {
     }
 
     public static void beginMaterialPass() {
+        handHeatDrawn = false;
         hasParticleVeil = false;
         Minecraft mc = Minecraft.getInstance();
         if (!isActive() || mc.level == null) {
@@ -306,6 +314,47 @@ public final class ThermalShader {
         return phase * phase * (3.0F - 2.0F * phase);
     }
 
+    public static boolean drawHeldItem(ItemStack stack, LivingEntity holder, ItemDisplayContext context, PoseStack pose,
+                                       MultiBufferSource buffers, BakedModel model) {
+        if (chain == null || atlas == null || !renderingMaterials) return false;
+        Minecraft mc = Minecraft.getInstance();
+        boolean thirdPerson = renderingEntities && (context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+        if (!thirdPerson && (!frameReady || !context.firstPerson())) return false;
+        BlockItem block = stack.getItem() instanceof BlockItem item ? item : null;
+        if (block != null && block.getBlock().defaultBlockState().is(ZombieKitTags.THERMAL_BLOCK_BLACKLIST)) return thirdPerson;
+        var custom = HeldItemHeat.renderer(stack, model);
+        int heat = 0;
+        if (custom == null) {
+            if (block == null || model.isCustomRenderer()) return false;
+            heat = Mth.clamp(block.getBlock().defaultBlockState().getLightEmission(holder.level(), holder.blockPosition()), 0, 15);
+            if (heat == 0) return false;
+        }
+        RenderTarget hand = chain.getTempTarget("held_item_heat");
+        pose.pushPose();
+        try {
+            if (!thirdPerson) {
+                if (!handHeatDrawn) {
+                    hand.setClearColor(0, 0, 0, 0);
+                    hand.clear(Minecraft.ON_OSX);
+                }
+                hand.bindWrite(true);
+                handHeatDrawn = true;
+                buffers = handBuffers;
+            }
+            if (custom != null) {
+                custom.renderThermal(stack, holder, context, mc.getFrameTime(), pose, buffers);
+            } else {
+                HeldItemHeat.drawBlock(stack, block, heat, context, pose, buffers, model, atlas.surfaces);
+            }
+            if (!thirdPerson) handBuffers.endBatch();
+        } finally {
+            pose.popPose();
+            if (!thirdPerson) mc.getMainRenderTarget().bindWrite(true);
+        }
+        return thirdPerson;
+    }
+
     public static void finishFrame(float partialTick, boolean hasHandDepth) {
         endMaterialPass();
         if (!frameReady) {
@@ -314,6 +363,7 @@ public final class ThermalShader {
         frameReady = false;
         try {
             chain.heatPass.getEffect().safeGetUniform("HasHandDepth").set(hasHandDepth ? 1.0F : 0.0F);
+            chain.heatPass.getEffect().safeGetUniform("HasHeldHeat").set(handHeatDrawn ? 1.0F : 0.0F);
             RenderSystem.disableBlend();
             chain.process(partialTick);
         } catch (Exception e) {

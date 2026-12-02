@@ -3,7 +3,8 @@
     "swap",
     "world_depth",
     "thermal_entity_buffer",
-    "particle_veil"
+    "particle_veil",
+    "held_item_heat"
   ],
   "passes": [
     {
@@ -11,6 +12,8 @@
       "intarget": "minecraft:main",
       "outtarget": "swap",
       "auxtargets": [
+        { "name": "HeldHeat", "id": "held_item_heat" },
+        { "name": "HeldDepth", "id": "held_item_heat:depth" },
         {
           "name": "ParticleVeil",
           "id": "particle_veil"

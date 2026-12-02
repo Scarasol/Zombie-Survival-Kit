@@ -56,6 +56,8 @@ ramp = bytes([v for v in range(0, 256, 17)] * 16)
 inputs = {
     "DiffuseSampler": bind("DiffuseSampler", 3, b"".join(bytes([v]) * 3 for v in ramp)),
     "HandDepth": bind("HandDepth", 1, bytes([255]) * 256),
+    "HeldDepth": bind("HeldDepth", 1, bytes([255]) * 256),
+    "HeldHeat": bind("HeldHeat", 4, bytes(1024)),
     "WorldDepth": bind("WorldDepth", 1, bytes([128]) * 256),
     "ThermalEntitySampler": bind("ThermalEntitySampler", 4, bytes(1024)),
     "ParticleVeil": bind("ParticleVeil", 4, bytes(1024)),
@@ -93,6 +95,12 @@ assert min(body) > max(cold) and 40 <= max(body) - min(body) and max(body) < 205
 post["HasHandDepth"].value = 1
 inputs["HandDepth"].write(bytes([128]) * 256)
 assert render() == cold
+post["HasHeldHeat"].value = 1
+inputs["HeldHeat"].write(bytes([255]) * 1024)
+assert render() == cold
+inputs["HeldDepth"].write(bytes([128]) * 256)
+assert min(render()) > max(cold)
+post["HasHeldHeat"].value = 0
 post["HasParticleVeil"].value = 0
 print(f"Gray ranges: cold {min(cold)}..{max(cold)}, full heat {min(hot)}..{max(hot)}, "
       f"body {min(body)}..{max(body)}. Foreground occludes both heat inputs.")

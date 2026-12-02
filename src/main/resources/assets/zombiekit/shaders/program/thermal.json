@@ -17,9 +17,12 @@
         { "name": "HeatAtlas" },
         { "name": "HeatDirectory" },
         { "name": "ThermalEntitySampler" },
-        { "name": "ParticleVeil" }
+        { "name": "ParticleVeil" },
+        { "name": "HeldHeat" },
+        { "name": "HeldDepth" }
     ],
     "uniforms": [
+        { "name": "HasHeldHeat", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "HasParticleVeil", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "ThermalSky", "type": "float", "count": 4, "values": [ 0.0, 1.0, 1.0, 0.0 ] },

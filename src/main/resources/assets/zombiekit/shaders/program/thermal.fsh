@@ -4,6 +4,9 @@ uniform sampler2D DiffuseSampler;
 uniform sampler2D WorldDepth;
 uniform sampler2D SurfaceMask;
 uniform sampler2D HandDepth;
+uniform sampler2D HeldHeat;
+uniform sampler2D HeldDepth;
+uniform float HasHeldHeat;
 uniform float HasHandDepth;
 uniform float Time;
 uniform vec4 ThermalSky;
@@ -71,7 +74,14 @@ void main() {
     // World and hand use a neutral lightmap. Detail is bounded material contrast.
     float gray = mix(25.0 + 18.0 * Daylight, 72.0 + 28.0 * Daylight, detail) / 255.0;
     bool foreground = HasHandDepth > 0.5 && texture(HandDepth, texCoord).r < 1.0;
-    if (!foreground) {
+    if (foreground && HasHeldHeat > 0.5) {
+        float z = texture(HandDepth, texCoord).r;
+        float itemZ = texture(HeldDepth, texCoord).r;
+        if (itemZ <= z + 0.000002) {
+            vec4 item = texture(HeldHeat, texCoord);
+            gray = mix(gray, mix(126.0, 180.0, luma(item.rgb)) / 255.0, item.a);
+        }
+    } else if (!foreground) {
         if (texture(WorldDepth, texCoord).r >= 1.0) gray = skyGray(detail);
         vec2 surface = texture(SurfaceMask, texCoord).rg;
         float heat = max(surfaceHeat(), max(surface.r, surface.g));

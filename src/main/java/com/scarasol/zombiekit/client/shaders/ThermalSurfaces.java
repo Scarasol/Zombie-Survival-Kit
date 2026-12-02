@@ -63,7 +63,11 @@ final class ThermalSurfaces implements AutoCloseable {
     }
 
     boolean usesMask(BlockState state) {
-        return state.getBlock() instanceof BlockSurfaceHeatProvider || maskedBlocks.contains(state.getBlock());
+        return state.getBlock() instanceof BlockSurfaceHeatProvider || hasSpriteMasks(state.getBlock());
+    }
+
+    boolean hasSpriteMasks(Block block) {
+        return maskedBlocks.contains(block);
     }
 
     void remove(long section) {
@@ -132,6 +136,10 @@ final class ThermalSurfaces implements AutoCloseable {
             animatedMasks.add(sprite);
         }
         return sprite;
+    }
+
+    TextureAtlasSprite itemMask(TextureAtlasSprite original) {
+        return masks.computeIfAbsent(original, this::getMask);
     }
 
     private static final class EmbeddiumAnimations {

@@ -19,6 +19,7 @@
     "MinecraftMixin",
     "PlayerRendererMixin",
     "ThermalGameRendererMixin",
+    "ThermalItemRendererMixin",
     "ThermalLightTextureMixin",
     "ThermalParticleEngineMixin",
     "ThermalParticleMixin"
