@@ -3,6 +3,7 @@ package com.scarasol.zombiekit.item.armor;
 import com.scarasol.zombiekit.init.ZombieKitItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +40,7 @@ public enum Camouflage {
         ItemStack host = player.getItemBySlot(slot);
         if (!player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu
                 || !(host.getItem() instanceof TacticalArmor armor) || armor.getEquipmentSlot() != slot || of(host) == this) return false;
-        var inventory = player.getInventory();
+        Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (!inventory.getItem(i).is(dye())) continue;
             inventory.removeItem(i, 1);

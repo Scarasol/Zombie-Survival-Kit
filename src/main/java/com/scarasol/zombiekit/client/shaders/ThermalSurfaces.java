@@ -1,5 +1,7 @@
 package com.scarasol.zombiekit.client.shaders;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -14,6 +16,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -31,9 +34,11 @@ import net.minecraftforge.fml.ModList;
 import org.joml.Matrix4f;
 
 import java.util.HashMap;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -49,13 +54,13 @@ final class ThermalSurfaces implements AutoCloseable {
 
     ThermalSurfaces() throws IOException {
         ResourceLocation id = new ResourceLocation(ZombieKitMod.MODID, "thermal/surface_blocks.json");
-        try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(id)) {
-            var rules = GsonHelper.parse(reader);
-            for (var entry : GsonHelper.getAsJsonArray(rules, "values")) {
+        try (BufferedReader reader = Minecraft.getInstance().getResourceManager().openAsReader(id)) {
+            JsonObject rules = GsonHelper.parse(reader);
+            for (JsonElement entry : GsonHelper.getAsJsonArray(rules, "values")) {
                 BuiltInRegistries.BLOCK.getOptional(new ResourceLocation(entry.getAsString())).ifPresent(maskedBlocks::add);
             }
             if (rules.has("emitting_sprites")) {
-                for (var entry : GsonHelper.getAsJsonArray(rules, "emitting_sprites")) {
+                for (JsonElement entry : GsonHelper.getAsJsonArray(rules, "emitting_sprites")) {
                     emittingSprites.add(new ResourceLocation(entry.getAsString()));
                 }
             }
@@ -83,12 +88,12 @@ final class ThermalSurfaces implements AutoCloseable {
     }
 
     void add(BlockState state, ClientLevel world, BlockPos pos, int heat) {
-        var faces = CompiledHeatFaces.get(state, pos);
+        List<BakedQuad> faces = CompiledHeatFaces.get(state, pos);
         if (faces != null) {
             addFaces(faces, state, world, pos, heat, state.getOffset(world, pos));
             return;
         }
-        var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
         ModelData initial = world.getModelDataManager().getAt(pos);
         ModelData data = model.getModelData(world, pos, state, initial == null ? ModelData.EMPTY : initial);
         Vec3 offset = state.getOffset(world, pos);
@@ -191,7 +196,7 @@ final class ThermalSurfaces implements AutoCloseable {
         RenderSystem.setShaderTexture(1, worldDepth);
         try {
             Matrix4f transform = new Matrix4f();
-            for (var entry : sections.entrySet()) {
+            for (Map.Entry<Long, VertexBuffer> entry : sections.entrySet()) {
                 SectionPos section = SectionPos.of(entry.getKey());
                 int x = section.minBlockX(), y = section.minBlockY(), z = section.minBlockZ();
                 if (frustum.isVisible(new AABB(x - 1, y - 1, z - 1, x + 17, y + 17, z + 17))) {

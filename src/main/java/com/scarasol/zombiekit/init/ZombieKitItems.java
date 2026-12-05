@@ -11,6 +11,7 @@ import com.scarasol.zombiekit.item.armor.*;
 import com.scarasol.zombiekit.item.armor.attachment.*;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import com.scarasol.zombiekit.item.bonus.*;
 import com.scarasol.zombiekit.item.medical.*;
 import com.scarasol.zombiekit.item.projectile.*;
@@ -34,33 +35,38 @@ public class ZombieKitItems {
 
     public static final DeferredRegister<Item> REGISTRY = DeferredRegister.create(ForgeRegistries.ITEMS, ZombieKitMod.MODID);
 
-    public static final RegistryObject<Item> RIOT_VISOR = guard("riot_visor", ArmorSlot.FRONT, ArmorAttachmentConfig.RIOT_HEAD, Set.of(ArmorSlot.MASK.slotId()));
+    private static final Supplier<Item> STEEL_REPAIR = () -> ZombieKitItems.SPECIAL_STEEL_SHEET.get();
+    private static final Supplier<Item> PLASTIC_REPAIR = () -> ZombieKitItems.PLASTICS.get();
+
+    public static final RegistryObject<Item> RIOT_VISOR = guard("riot_visor", ArmorSlot.FRONT, ArmorAttachmentConfig.RIOT_HEAD, STEEL_REPAIR, Set.of(ArmorSlot.MASK.slotId()));
     public static final RegistryObject<Item> HELMET_FLASHLIGHT = REGISTRY.register("helmet_flashlight", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.LAMP, List.of(), Set.of(), ArmorDevices.light()));
-    public static final RegistryObject<Item> RIOT_ARM_GUARD = guard("riot_arm_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.RIOT_ARMS);
-    public static final RegistryObject<Item> RIOT_LEG_GUARD = guard("riot_leg_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.RIOT_LEGS);
+    public static final RegistryObject<Item> RIOT_ARM_GUARD = guard("riot_arm_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.RIOT_ARMS, STEEL_REPAIR);
+    public static final RegistryObject<Item> RIOT_LEG_GUARD = guard("riot_leg_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.RIOT_LEGS, STEEL_REPAIR);
     public static final RegistryObject<Item> HALF_RESPIRATOR = REGISTRY.register("half_respirator", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.MASK, List.of(), Set.of()));
     public static final RegistryObject<Item> PLATE_CARRIER = REGISTRY.register("plate_carrier", () ->
             new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.VEST, List.of(ArmorSlot.PLATE), Set.of(),
                     (ArmorEffect.Camouflage) stack -> -4));
-    public static final RegistryObject<Item> PAPER_MACHE_PLATE = plate("paper_mache_plate", ArmorAttachmentConfig.PAPER_MACHE_PLATE);
-    public static final RegistryObject<Item> WOVEN_BAMBOO_PLATE = plate("woven_bamboo_plate", ArmorAttachmentConfig.WOVEN_BAMBOO_PLATE);
-    public static final RegistryObject<Item> SHEET_IRON_PLATE = plate("sheet_iron_plate", ArmorAttachmentConfig.SHEET_IRON_PLATE);
-    public static final RegistryObject<Item> SPECIAL_STEEL_PLATE = plate("special_steel_plate", ArmorAttachmentConfig.SPECIAL_STEEL_PLATE);
-    public static final RegistryObject<Item> CERAMIC_COMPOSITE_PLATE = plate("ceramic_composite_plate", ArmorAttachmentConfig.CERAMIC_COMPOSITE_PLATE);
+    public static final RegistryObject<Item> PAPER_MACHE_PLATE = plate("paper_mache_plate", ArmorAttachmentConfig.PAPER_MACHE_PLATE, () -> Items.PAPER);
+    public static final RegistryObject<Item> WOVEN_BAMBOO_PLATE = plate("woven_bamboo_plate", ArmorAttachmentConfig.WOVEN_BAMBOO_PLATE, () -> Items.BAMBOO);
+    public static final RegistryObject<Item> SHEET_IRON_PLATE = plate("sheet_iron_plate", ArmorAttachmentConfig.SHEET_IRON_PLATE, () -> Items.IRON_INGOT);
+    public static final RegistryObject<Item> SPECIAL_STEEL_PLATE = plate("special_steel_plate", ArmorAttachmentConfig.SPECIAL_STEEL_PLATE, STEEL_REPAIR);
+    public static final RegistryObject<Item> CERAMIC_COMPOSITE_PLATE = plate("ceramic_composite_plate", ArmorAttachmentConfig.CERAMIC_COMPOSITE_PLATE,
+            () -> ZombieKitItems.SPECIAL_CERAMICS.get());
     public static final RegistryObject<Item> NIGHT_OPTIC = REGISTRY.register("night_optic", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.FRONT, List.of(), Set.of(), ArmorDevices.optic()));
     public static final RegistryObject<Item> THERMAL_OPTIC = REGISTRY.register("thermal_optic", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.FRONT, List.of(), Set.of(), ArmorDevices.optic()));
-    public static final RegistryObject<Item> MAGAZINE_TORSO_GUARD = guard("magazine_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.MAGAZINE_TORSO);
-    public static final RegistryObject<Item> MAGAZINE_UPPER_GUARD = guard("magazine_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.MAGAZINE_ARMS);
-    public static final RegistryObject<Item> MAGAZINE_LOWER_GUARD = guard("magazine_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.MAGAZINE_LEGS);
-    public static final RegistryObject<Item> LEATHER_TORSO_GUARD = guard("leather_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.LEATHER_TORSO);
-    public static final RegistryObject<Item> LEATHER_UPPER_GUARD = guard("leather_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.LEATHER_ARMS);
-    public static final RegistryObject<Item> LEATHER_LOWER_GUARD = guard("leather_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.LEATHER_LEGS);
-    public static final RegistryObject<Item> SPORTS_FACEGUARD = guard("sports_faceguard", ArmorSlot.MASK, ArmorAttachmentConfig.SPORTS_HEAD);
-    public static final RegistryObject<Item> SPORTS_TORSO_GUARD = guard("sports_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.SPORTS_TORSO);
-    public static final RegistryObject<Item> SPORTS_UPPER_GUARD = guard("sports_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.SPORTS_ARMS);
-    public static final RegistryObject<Item> SPORTS_LOWER_GUARD = guard("sports_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.SPORTS_LEGS);
-    public static final RegistryObject<Item> RIOT_SUIT_TORSO_GUARD = guard("riot_suit_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.RIOT_TORSO);
-    public static final RegistryObject<Item> CORRECTIONS_STAB_VEST = guard("corrections_stab_vest", ArmorSlot.VEST, ArmorAttachmentConfig.STAB_VEST_TORSO);
+    public static final RegistryObject<Item> MAGAZINE_TORSO_GUARD = guard("magazine_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.MAGAZINE_TORSO, () -> Items.BOOK);
+    public static final RegistryObject<Item> MAGAZINE_UPPER_GUARD = guard("magazine_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.MAGAZINE_ARMS, () -> Items.BOOK);
+    public static final RegistryObject<Item> MAGAZINE_LOWER_GUARD = guard("magazine_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.MAGAZINE_LEGS, () -> Items.BOOK);
+    public static final RegistryObject<Item> LEATHER_TORSO_GUARD = guard("leather_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.LEATHER_TORSO, () -> Items.LEATHER);
+    public static final RegistryObject<Item> LEATHER_UPPER_GUARD = guard("leather_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.LEATHER_ARMS, () -> Items.LEATHER);
+    public static final RegistryObject<Item> LEATHER_LOWER_GUARD = guard("leather_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.LEATHER_LEGS, () -> Items.LEATHER);
+    public static final RegistryObject<Item> SPORTS_FACEGUARD = guard("sports_faceguard", ArmorSlot.MASK, ArmorAttachmentConfig.SPORTS_HEAD,
+            () -> ZombieKitItems.IRON_WIRE.get());
+    public static final RegistryObject<Item> SPORTS_TORSO_GUARD = guard("sports_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.SPORTS_TORSO, PLASTIC_REPAIR);
+    public static final RegistryObject<Item> SPORTS_UPPER_GUARD = guard("sports_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.SPORTS_ARMS, PLASTIC_REPAIR);
+    public static final RegistryObject<Item> SPORTS_LOWER_GUARD = guard("sports_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.SPORTS_LEGS, PLASTIC_REPAIR);
+    public static final RegistryObject<Item> RIOT_SUIT_TORSO_GUARD = guard("riot_suit_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.RIOT_TORSO, STEEL_REPAIR);
+    public static final RegistryObject<Item> CORRECTIONS_STAB_VEST = guard("corrections_stab_vest", ArmorSlot.VEST, ArmorAttachmentConfig.STAB_VEST_TORSO, STEEL_REPAIR);
     public static final RegistryObject<Item> GHILLIE_CAPE = attachment("ghillie_cape", ArmorSlot.VEST, new GhillieCape());
 
     public static final RegistryObject<Item> SKIING_HELMET = REGISTRY.register("skiing_helmet", () -> new SkiingArmor(ModArmorMaterial.SKIING, ArmorItem.Type.HELMET, new Item.Properties()));
@@ -233,7 +239,6 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> CLOTH = REGISTRY.register("cloth", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> QUARTZ_SAND = REGISTRY.register("quartz_sand", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SPECIAL_CERAMICS = REGISTRY.register("special_ceramics", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> BULLETPROOF_INSERT = REGISTRY.register("bulletproof_insert", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SPECIAL_STEEL_SHEET = REGISTRY.register("special_steel_sheet", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CAMPHOR = REGISTRY.register("camphor", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> DEATH_BAT = REGISTRY.register("death_bat", () -> new Item(new Item.Properties()));
@@ -255,7 +260,6 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> MORTAR_COMPONENTS = REGISTRY.register("mortar_components", () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<Item> BLUEPRINT1 = REGISTRY.register("blueprint_of_steel", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
-    public static final RegistryObject<Item> BLUEPRINT3 = REGISTRY.register("blueprint_of_riot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BLUEPRINT4 = REGISTRY.register("blueprint_of_landmine", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BLUEPRINT5 = REGISTRY.register("blueprint_of_drone", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> BLUEPRINT6 = REGISTRY.register("blueprint_of_heavy_machine_gun", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
@@ -278,19 +282,22 @@ public class ZombieKitItems {
         return REGISTRY.register(name, () -> new AttachmentItem(new Item.Properties().stacksTo(1), slot, List.of(), Set.of(), effects));
     }
 
-    private static RegistryObject<Item> guard(String name, ArmorSlot slot, ArmorAttachmentConfig.GuardPiece stats) {
-        return guard(name, slot, stats, Set.of());
+    private static RegistryObject<Item> guard(String name, ArmorSlot slot, ArmorAttachmentConfig.GuardPiece stats,
+                                             Supplier<Item> repairMaterial) {
+        return guard(name, slot, stats, repairMaterial, Set.of());
     }
 
-    private static RegistryObject<Item> plate(String name, ArmorAttachmentConfig.PlatePiece stats) {
+    private static RegistryObject<Item> plate(String name, ArmorAttachmentConfig.PlatePiece stats,
+                                             Supplier<Item> repairMaterial) {
         return REGISTRY.register(name, () -> new AttachmentItem(new Item.Properties().durability(stats.durability()),
-                ArmorSlot.PLATE, List.of(), Set.of(), true, new ArmorPlate(stats),
+                ArmorSlot.PLATE, List.of(), Set.of(), true, repairMaterial, new ArmorPlate(stats),
                 (ArmorEffect.Camouflage) stack -> -4));
     }
 
-    private static RegistryObject<Item> guard(String name, ArmorSlot slot, ArmorAttachmentConfig.GuardPiece stats, Set<ResourceLocation> locks) {
+    private static RegistryObject<Item> guard(String name, ArmorSlot slot, ArmorAttachmentConfig.GuardPiece stats,
+                                             Supplier<Item> repairMaterial, Set<ResourceLocation> locks) {
         return REGISTRY.register(name, () -> new AttachmentItem(new Item.Properties().durability(stats.durability()),
-                slot, List.of(), locks, true, new ArmorGuard(stats)));
+                slot, List.of(), locks, true, repairMaterial, new ArmorGuard(stats)));
     }
 
     private static RegistryObject<Item> block(RegistryObject<Block> block) {

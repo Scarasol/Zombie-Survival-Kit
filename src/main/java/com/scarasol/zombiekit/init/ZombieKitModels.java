@@ -15,11 +15,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.registries.RegistryObject;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,8 +42,8 @@ public class ZombieKitModels {
     @SubscribeEvent
     public static void registerItemModelProperties(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            var camouflage = new ResourceLocation(ZombieKitMod.MODID, "camouflage");
-            for (var entry : ZombieKitItems.REGISTRY.getEntries()) {
+            ResourceLocation camouflage = new ResourceLocation(ZombieKitMod.MODID, "camouflage");
+            for (RegistryObject<Item> entry : ZombieKitItems.REGISTRY.getEntries()) {
                 if (entry.get() instanceof TacticalArmor armor) {
                     ItemProperties.register(armor, camouflage, (stack, level, holder, seed) -> Camouflage.of(stack).ordinal() / 8f);
                 }

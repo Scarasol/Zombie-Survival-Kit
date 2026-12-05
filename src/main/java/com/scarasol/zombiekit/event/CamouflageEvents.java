@@ -40,7 +40,7 @@ public class CamouflageEvents {
     }
 
     private static CamouflageProfile profile(ServerPlayer player) {
-        var cached = PROFILES.get(player);
+        CachedProfile cached = PROFILES.get(player);
         if (cached == null || cached.tick != player.tickCount || cached.level != player.level()) {
             cached = new CachedProfile(player.level(), player.tickCount, CamouflageProfile.read(player));
             PROFILES.put(player, cached);

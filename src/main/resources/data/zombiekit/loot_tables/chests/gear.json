@@ -97,6 +97,11 @@
         },
         {
           "type": "item",
+          "name": "zombiekit:corrections_stab_vest",
+          "weight": 3
+        },
+        {
+          "type": "item",
           "name": "zombiekit:special_steel_sheet",
           "functions": [
             {

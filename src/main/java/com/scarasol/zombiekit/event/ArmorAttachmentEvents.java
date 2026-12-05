@@ -3,6 +3,7 @@ package com.scarasol.zombiekit.event;
 import com.scarasol.zombiekit.item.api.*;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorImpact;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +34,7 @@ public class ArmorAttachmentEvents {
     public static void tick(LivingEvent.LivingTickEvent event) {
         LivingEntity wearer = event.getEntity();
         if (wearer.level().isClientSide() || !ArmorLoadout.hasAttachments(wearer)) return;
-        for (var entry : ArmorLoadout.slots(wearer)) {
+        for (ArmorLoadout.Entry entry : ArmorLoadout.slots(wearer)) {
             if (!(entry.stack().getItem() instanceof ArmorAttachment part)) continue;
             for (ArmorEffect effect : part.getEffects(entry.stack())) {
                 if (effect instanceof ArmorEffect.Tick ticking) {
@@ -51,8 +52,8 @@ public class ArmorAttachmentEvents {
                 || net.minecraft.world.entity.Mob.getEquipmentSlotForItem(host) != event.getSlotType()) return;
         List<ArmorLoadout.Entry> entries = new ArrayList<>();
         ArmorLoadout.collect(entries, event.getSlotType(), host, List.of());
-        var modifiers = ArrayListMultimap.<Attribute, AttributeModifier>create();
-        for (var entry : entries) if (entry.stack().getItem() instanceof ArmorAttachment part)
+        ArrayListMultimap<Attribute, AttributeModifier> modifiers = ArrayListMultimap.<Attribute, AttributeModifier>create();
+        for (ArmorLoadout.Entry entry : entries) if (entry.stack().getItem() instanceof ArmorAttachment part)
             for (ArmorEffect effect : part.getEffects(entry.stack()))
                 if (effect instanceof ArmorEffect.Attributes attributes) attributes.collect(entry.path(), entry.stack(), modifiers);
         modifiers.forEach(event::addModifier);
@@ -70,7 +71,7 @@ public class ArmorAttachmentEvents {
     }
 
     private static void returnChildren(LivingEntity wearer, ItemStack host, ArmorAttachmentHost provider) {
-        for (var slot : provider.getSlots(host)) {
+        for (ArmorSlot slot : provider.getSlots(host)) {
             ItemStack child = ArmorLoadout.child(host, slot.slotId());
             if (child.isEmpty()) continue;
             if (wearer instanceof Player player) player.getInventory().placeItemBackInInventory(child);

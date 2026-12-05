@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -98,7 +99,7 @@ public class VacuumPackagingMachineBlockEntity extends BaseContainerBlockEntity 
     public static void serverTick(Level level, BlockPos pos, BlockState blockState, VacuumPackagingMachineBlockEntity blockEntity) {
         boolean canPackage = blockEntity.canPackage();
         boolean running = canPackage && blockEntity.energyStorage.consume(CommonConfig.VACUUM_POWER.get(), blockEntity.getItem(3));
-        var property = com.scarasol.zombiekit.block.VacuumPackagingMachineBlock.RUNNING;
+        BooleanProperty property = com.scarasol.zombiekit.block.VacuumPackagingMachineBlock.RUNNING;
         if (blockState.getValue(property) != running) level.setBlock(pos, blockState.setValue(property, running), 2);
         if (running) {
             blockEntity.vacuumPackagingTime = (blockEntity.vacuumPackagingTime + 1) % blockEntity.maxVacuumPackagingTime;

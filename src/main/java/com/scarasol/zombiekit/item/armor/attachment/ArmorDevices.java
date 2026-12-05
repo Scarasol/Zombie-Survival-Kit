@@ -32,8 +32,8 @@ public class ArmorDevices {
     }
 
     public static boolean usingOptic(LivingEntity wearer, net.minecraft.world.item.Item device) {
-        var head = wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-        var optic = ArmorLoadout.child(head, ArmorSlot.FRONT.slotId());
+        ItemStack head = wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+        ItemStack optic = ArmorLoadout.child(head, ArmorSlot.FRONT.slotId());
         return optic.is(device) && enabled(optic);
     }
 }

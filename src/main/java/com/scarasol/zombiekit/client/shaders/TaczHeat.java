@@ -3,6 +3,7 @@ package com.scarasol.zombiekit.client.shaders;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.scarasol.zombiekit.api.ThermalRegion;
+import com.scarasol.zombiekit.api.ThermalRegionProvider;
 import com.scarasol.zombiekit.api.client.ThermalEntityMaterial;
 import com.scarasol.zombiekit.init.ZombieKitTags;
 import com.tacz.guns.api.TimelessAPI;
@@ -12,6 +13,7 @@ import com.tacz.guns.client.model.BedrockGunModel;
 import com.tacz.guns.client.model.bedrock.BedrockPart;
 import com.tacz.guns.client.renderer.item.GunItemTransforms;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -23,7 +25,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 
+import java.util.List;
 import java.util.WeakHashMap;
+import org.apache.commons.lang3.tuple.Pair;
 
 public final class TaczHeat {
     private record Shot(ResourceLocation gun, long tick) {}
@@ -32,9 +36,9 @@ public final class TaczHeat {
     static void register() {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, GunFireEvent.class, event -> {
             if (!event.getLogicalSide().isClient()) return;
-            var stack = event.getGunItemStack();
+            ItemStack stack = event.getGunItemStack();
             if (stack.getItem() instanceof IGun gun) Minecraft.getInstance().execute(() -> {
-                var shooter = event.getShooter();
+                LivingEntity shooter = event.getShooter();
                 shots.put(shooter, new Shot(gun.getGunId(stack), shooter.level().getGameTime()));
             });
         });
@@ -49,9 +53,9 @@ public final class TaczHeat {
     static boolean thirdPerson(ItemStack stack, LivingEntity holder, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers) {
         if (!(stack.getItem() instanceof IGun)) return false;
         TimelessAPI.getGunDisplay(stack).ifPresent(display -> {
-            var lod = display.getLodModel();
+            Pair<BedrockGunModel, ResourceLocation> lod = display.getLodModel();
             boolean useLod = lod != null && !com.tacz.guns.util.RenderDistance.inRenderHighPolyModelDistance(pose);
-            var model = useLod ? lod.getLeft() : display.getGunModel();
+            BedrockGunModel model = useLod ? lod.getLeft() : display.getGunModel();
             if (model == null) return;
             pose.pushPose();
             try {
@@ -65,14 +69,14 @@ public final class TaczHeat {
     }
 
     public static float firstPersonFlashHeat(InteractionHand hand) {
-        var holder = Minecraft.getInstance().player;
+        LocalPlayer holder = Minecraft.getInstance().player;
         if (holder == null) return 0;
-        var arm = hand == InteractionHand.MAIN_HAND ? holder.getMainArm() : holder.getMainArm().getOpposite();
-        var context = arm == HumanoidArm.RIGHT ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+        HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? holder.getMainArm() : holder.getMainArm().getOpposite();
+        ItemDisplayContext context = arm == HumanoidArm.RIGHT ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         if (!ThermalShader.drawingGun(context)) return 0;
-        var stack = holder.getItemInHand(hand);
+        ItemStack stack = holder.getItemInHand(hand);
         if (stack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST)) return 0;
-        var provider = HeldItemHeat.regions(stack, holder, context);
+        ThermalRegionProvider provider = HeldItemHeat.regions(stack, holder, context);
         if (provider == null) return 1;
         return ThermalRegion.heatFor(provider.getThermalRegions(), ThermalRegion.MUZZLE);
     }
@@ -80,20 +84,20 @@ public final class TaczHeat {
     private static void draw(BedrockGunModel model, ItemStack stack, LivingEntity holder, ItemDisplayContext context, PoseStack pose,
                              MultiBufferSource buffers, ResourceLocation texture) {
         if (!(stack.getItem() instanceof IGun gun) || holder == null) return;
-        var id = gun.getGunId(stack);
+        ResourceLocation id = gun.getGunId(stack);
         float barrel = gun.hasHeatData(stack) ? TimelessAPI.getCommonGunIndex(id)
                 .map(index -> index.getGunData().getHeatData()).filter(data -> data.getHeatMax() > 0)
                 .map(data -> Mth.clamp(gun.getHeatAmount(stack) / data.getHeatMax(), 0, 1)).orElse(0f) : 0;
         Shot shot = shots.get(holder);
         float flash = shot != null && id.equals(shot.gun) ? Mth.clamp(1 - (holder.level().getGameTime() - shot.tick) / 3f, 0, 1) : 0;
-        var signature = GunHeatMapping.get(id).bind(stack, holder, context, barrel, flash, name -> model.getNode(name) != null);
+        GunHeatMapping.Signature signature = GunHeatMapping.get(id).bind(stack, holder, context, barrel, flash, name -> model.getNode(name) != null);
         if (!signature.hot()) return;
-        var out = buffers.getBuffer(ThermalEntityMaterial.gun(texture, context.firstPerson()));
-        for (var root : model.getShouldRender()) drawPart(root, pose, out, signature, signature.whole());
-        var muzzle = model.getMuzzleFlashPosPath();
+        VertexConsumer out = buffers.getBuffer(ThermalEntityMaterial.gun(texture, context.firstPerson()));
+        for (BedrockPart root : model.getShouldRender()) drawPart(root, pose, out, signature, signature.whole());
+        List<BedrockPart> muzzle = model.getMuzzleFlashPosPath();
         if (!context.firstPerson() && signature.flash() > 0 && muzzle != null && !muzzle.isEmpty()) {
             pose.pushPose();
-            for (var part : muzzle) part.translateAndRotateAndScale(pose);
+            for (BedrockPart part : muzzle) part.translateAndRotateAndScale(pose);
             GunFlash.draw(pose, buffers, signature.flash(), context.firstPerson());
             pose.popPose();
         }
@@ -106,7 +110,7 @@ public final class TaczHeat {
         pose.pushPose();
         part.translateAndRotateAndScale(pose);
         if (heat > 0) part.compile(pose.last(), out, 15728880, 0, 1, 1, 1, heat);
-        for (var child : part.children) drawPart(child, pose, out, signature, heat);
+        for (BedrockPart child : part.children) drawPart(child, pose, out, signature, heat);
         pose.popPose();
     }
 }

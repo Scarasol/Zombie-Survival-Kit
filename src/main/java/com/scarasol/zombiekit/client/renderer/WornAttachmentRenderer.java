@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
 import software.bernie.geckolib.util.RenderUtils;
@@ -36,20 +37,20 @@ public class WornAttachmentRenderer {
     }
     public static void render(Context ctx, EquipmentSlot slot) {
         if (ctx.root.getItem() instanceof TacticalArmor) draw(ctx, "tactical_uniform", "base/uniform", slot);
-        var entries = new ArrayList<ArmorLoadout.Entry>();
+        ArrayList<ArmorLoadout.Entry> entries = new ArrayList<ArmorLoadout.Entry>();
         ArmorLoadout.collect(entries, slot, ctx.root, java.util.List.of());
-        for (var entry : entries) {
-            var renderer = RENDERERS.get(entry.stack().getItem());
+        for (ArmorLoadout.Entry entry : entries) {
+            Renderer renderer = RENDERERS.get(entry.stack().getItem());
             if (renderer != null) renderer.render(ctx, entry);
         }
     }
     public static void draw(Context ctx, String model, String texture, EquipmentSlot slot) {
-        var geo = GeckoLibCache.getBakedModels().get(new ResourceLocation("zombiekit", "geo/" + model + ".geo.json"));
+        BakedGeoModel geo = GeckoLibCache.getBakedModels().get(new ResourceLocation("zombiekit", "geo/" + model + ".geo.json"));
         if (geo == null) return;
         String color = Camouflage.of(ctx.root).id;
-        var atlas = new ResourceLocation("zombiekit", "textures/entities/armor/" + texture + "_" + color + ".png");
-        var buffer = ItemRenderer.getArmorFoilBuffer(ctx.buffers, RenderType.entityCutout(atlas), false, ctx.root.hasFoil());
-        for (var bone : geo.topLevelBones()) {
+        ResourceLocation atlas = new ResourceLocation("zombiekit", "textures/entities/armor/" + texture + "_" + color + ".png");
+        VertexConsumer buffer = ItemRenderer.getArmorFoilBuffer(ctx.buffers, RenderType.entityCutout(atlas), false, ctx.root.hasFoil());
+        for (GeoBone bone : geo.topLevelBones()) {
             if (bone.getCubes().isEmpty() && bone.getChildBones().isEmpty()) continue;
             String name = bone.getName();
             EquipmentSlot region = switch (name) {
@@ -79,7 +80,7 @@ public class WornAttachmentRenderer {
         ctx.poses.pushPose();
         RenderUtils.prepMatrixForBone(ctx.poses, bone);
         GEO.renderCubesOfBone(ctx.poses, bone, buffer, ctx.light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-        for (var child : bone.getChildBones()) drawBone(ctx, child, buffer);
+        for (GeoBone child : bone.getChildBones()) drawBone(ctx, child, buffer);
         ctx.poses.popPose();
     }
 }

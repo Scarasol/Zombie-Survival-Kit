@@ -2,6 +2,7 @@ package com.scarasol.zombiekit.item.armor.attachment;
 
 import com.scarasol.zombiekit.item.api.ArmorAttachment;
 import com.scarasol.zombiekit.item.api.ArmorEffect;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -27,10 +28,10 @@ public class ArmorImpact {
 
     public ArmorImpact(LivingEntity wearer) {
         this.wearer = wearer;
-        for (var entry : ArmorLoadout.slots(wearer)) {
+        for (ArmorLoadout.Entry entry : ArmorLoadout.slots(wearer)) {
             if (!(entry.stack().getItem() instanceof ArmorAttachment part)) continue;
             ItemStack host = wearer.getItemBySlot(entry.path().root());
-            for (var effect : part.getEffects(entry.stack())) {
+            for (ArmorEffect effect : part.getEffects(entry.stack())) {
                 if (effect instanceof ArmorEffect.Damage damage) {
                     effects.add(new Effect(entry, part, damage, host, new ArrayList<>()));
                 }
@@ -48,7 +49,7 @@ public class ArmorImpact {
             attack.run();
             return;
         }
-        var impact = new ArmorImpact(wearer);
+        ArmorImpact impact = new ArmorImpact(wearer);
         try {
             impact.withSources(normal, piercing, () -> {
                 attack.run();
@@ -66,7 +67,7 @@ public class ArmorImpact {
             attack.run();
             return;
         }
-        var impact = new ArmorImpact(wearer);
+        ArmorImpact impact = new ArmorImpact(wearer);
         try {
             impact.withSources(source, null, () -> {
                 attack.run();
@@ -96,9 +97,9 @@ public class ArmorImpact {
 
     public static boolean tryBlock(LivingEntity wearer, DamageSource source, float amount) {
         if (!canResolve(wearer) || !validDamage(amount)) return false;
-        var impact = new ArmorImpact(wearer);
+        ArmorImpact impact = new ArmorImpact(wearer);
         List<Block> blocks = new ArrayList<>();
-        for (var effect : impact.effects) {
+        for (Effect effect : impact.effects) {
             if (!effect.damage.matches(wearer, source, effect.entry.stack(), amount)) continue;
             int weight = Math.min(100, effect.damage.blockWeight(effect.entry.stack(), amount));
             if (weight > 0) blocks.add(new Block(effect, weight));
@@ -106,7 +107,7 @@ public class ArmorImpact {
         int total = blocks.stream().mapToInt(Block::weight).sum();
         if (total == 0) return false;
         int roll = wearer.getRandom().nextInt(Math.max(100, total));
-        for (var candidate : blocks) {
+        for (Block candidate : blocks) {
             roll -= candidate.weight;
             if (roll < 0) {
                 impact.record(candidate.effect, new ArmorEffect.Damage.Hit(source, amount, 0, true));
@@ -131,7 +132,7 @@ public class ArmorImpact {
     private float apply(DamageSource source, float amount) {
         resolvedSources.add(source);
         double remaining = amount;
-        for (var effect : effects) {
+        for (Effect effect : effects) {
             if (!effect.damage.matches(wearer, source, effect.entry.stack(), remaining)) continue;
             double after = effect.damage.apply(wearer, source, effect.entry.stack(), remaining);
             if (!Double.isFinite(after)) after = remaining;
@@ -171,7 +172,7 @@ public class ArmorImpact {
             if (wearOrder.size() > 1) Collections.shuffle(wearOrder, new Random(wearer.getRandom().nextLong()));
             wearOrder = List.copyOf(wearOrder);
             Map<ArmorLoadout.Path, Wear> costs = new LinkedHashMap<>();
-            for (var effect : applied) {
+            for (Effect effect : applied) {
                 double cost = effect.damage.durabilityCost(effect.entry, wearOrder, List.copyOf(effect.hits));
                 if (!(cost > 0) || !Double.isFinite(cost)) continue;
                 costs.merge(effect.entry.path(), new Wear(effect, cost),
@@ -180,20 +181,20 @@ public class ArmorImpact {
             costs.values().stream().sorted(Comparator.comparingInt(wear -> -wear.effect.entry.path().slots().size()))
                     .forEach(this::applyWear);
         } finally {
-            for (var host : brokenHosts.values()) host.returnAttachments.accept(host.stack);
+            for (BrokenHost host : brokenHosts.values()) host.returnAttachments.accept(host.stack);
         }
     }
 
     private void applyWear(Wear wear) {
         if (wearer instanceof Player player && player.getAbilities().instabuild) return;
-        var effect = wear.effect;
-        var path = effect.entry.path();
+        Effect effect = wear.effect;
+        ArmorLoadout.Path path = effect.entry.path();
         BrokenHost broken = brokenHosts.get(effect.host);
         ItemStack host = broken == null ? effect.host : broken.stack;
         ItemStack equipped = wearer.getItemBySlot(path.root());
         if (broken == null && equipped != host && (!wearer.isDeadOrDying() || !equipped.isEmpty() || host.isEmpty())) return;
         ItemStack stack = host;
-        for (var slot : path.slots()) stack = ArmorLoadout.child(stack, slot);
+        for (ResourceLocation slot : path.slots()) stack = ArmorLoadout.child(stack, slot);
         if (!stack.isDamageableItem() || !ItemStack.isSameItem(stack, effect.entry.stack())) return;
 
         double pending = wear.cost + (stack.hasTag() ? stack.getTag().getDouble(FRACTIONAL_WEAR) : 0);
@@ -208,7 +209,7 @@ public class ArmorImpact {
     public static boolean deferHostReturn(LivingEntity wearer, ItemStack host, Consumer<ItemStack> returnAttachments) {
         Scope scope = ACTIVE.get();
         if (scope == null || scope.impact.wearer != wearer) return false;
-        var impact = scope.impact;
+        ArmorImpact impact = scope.impact;
         if (impact.finished || impact.brokenHosts.containsKey(host)
                 || impact.effects.stream().noneMatch(effect -> effect.host == host && !effect.hits.isEmpty())) return false;
         impact.brokenHosts.put(host, new BrokenHost(host.copy(), returnAttachments));

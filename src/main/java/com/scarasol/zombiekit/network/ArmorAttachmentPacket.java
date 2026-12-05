@@ -52,7 +52,7 @@ public record ArmorAttachmentPacket(ArmorLoadout.Path path, int source, int host
             ArmorLoadout.exchange(player, path, source, true);
             return;
         }
-        for (var entry : ArmorLoadout.slots(player)) {
+        for (ArmorLoadout.Entry entry : ArmorLoadout.slots(player)) {
             if (!entry.path().equals(path) || !(entry.stack().getItem() instanceof ArmorAttachment attachment)) continue;
             for (ArmorEffect effect : attachment.getEffects(entry.stack())) {
                 if (effect instanceof ArmorEffect.Action active && active.id().equals(action) && active.state(player, entry.stack()) == ArmorEffect.Action.State.ENABLED) {

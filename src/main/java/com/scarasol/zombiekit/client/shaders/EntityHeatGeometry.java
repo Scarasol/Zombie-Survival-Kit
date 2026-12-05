@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -56,7 +57,7 @@ public final class EntityHeatGeometry {
     public static boolean ordinary(Entity entity, EntityRenderer<?> renderer) {
         if (!eligible(entity) || !(renderer instanceof MobRenderer<?, ?>) || renderer instanceof ThermalEntityRenderer<?>
                 || entity instanceof ThermalRegionProvider || !(entity instanceof LivingEntity living)) return false;
-        for (var item : living.getAllSlots()) if (!item.isEmpty()) return false;
+        for (ItemStack item : living.getAllSlots()) if (!item.isEmpty()) return false;
         return true;
     }
 
@@ -101,8 +102,8 @@ public final class EntityHeatGeometry {
         }
 
         public void finish(Entity entity, ResourceLocation mask) {
-            var vertices = builder.endOrDiscardIfEmpty();
-            var poly = extra == null ? null : extra.endOrDiscardIfEmpty();
+            BufferBuilder.RenderedBuffer vertices = builder.endOrDiscardIfEmpty();
+            BufferBuilder.RenderedBuffer poly = extra == null ? null : extra.endOrDiscardIfEmpty();
             if ((vertices != null || poly != null) && complete && entity != null && !meshes.containsKey(entity)) {
                 meshes.put(entity, new Mesh(ThermalEntityMaterial.surface(mask), vertices, poly));
                 used.push(builder);

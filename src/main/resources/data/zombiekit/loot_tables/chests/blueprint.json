@@ -16,14 +16,7 @@
           "weight": 20
         },
         {
-          "type": "item",
-          "name": "zombiekit:blueprint_of_riot",
-          "functions": [
-            {
-              "function": "set_count",
-              "count": 1
-            }
-          ],
+          "type": "empty",
           "weight": 15
         },
         {

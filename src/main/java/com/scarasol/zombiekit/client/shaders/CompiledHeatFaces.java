@@ -66,15 +66,15 @@ public final class CompiledHeatFaces {
     }
 
     public static void published(ChunkRenderDispatcher.RenderChunk chunk) {
-        var compiled = chunk.getCompiledChunk();
-        var origin = chunk.getOrigin().immutable();
+        ChunkRenderDispatcher.CompiledChunk compiled = chunk.getCompiledChunk();
+        BlockPos origin = chunk.getOrigin().immutable();
         Minecraft.getInstance().execute(() -> {
             if (chunk.getCompiledChunk() == compiled && chunk.getOrigin().equals(origin)) published(compiled, origin);
         });
     }
 
     public static void published(Object compiled, BlockPos origin) {
-        var batch = builds.remove(compiled);
+        Batch batch = builds.remove(compiled);
         long section = SectionPos.asLong(origin);
         if (batch == null || epoch.get() != batch.epoch) {
             if (visible.remove(section) != null) ThermalShader.refreshCompiledSection(origin);

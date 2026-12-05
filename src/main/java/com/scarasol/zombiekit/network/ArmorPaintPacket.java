@@ -2,6 +2,7 @@ package com.scarasol.zombiekit.network;
 
 import com.scarasol.zombiekit.item.armor.Camouflage;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.network.NetworkEvent;
@@ -21,9 +22,9 @@ public record ArmorPaintPacket(EquipmentSlot slot, Camouflage color, int hostVer
         return new ArmorPaintPacket(buf.readEnum(EquipmentSlot.class), buf.readEnum(Camouflage.class), buf.readInt());
     }
     public void handle(Supplier<NetworkEvent.Context> supplier) {
-        var ctx = supplier.get();
+        NetworkEvent.Context ctx = supplier.get();
         ctx.enqueueWork(() -> {
-            var player = ctx.getSender();
+            ServerPlayer player = ctx.getSender();
             if (player != null && slot.isArmor() && hostVersion == ArmorAttachmentPacket.version(player.getItemBySlot(slot)))
                 color.spray(player, slot);
         });

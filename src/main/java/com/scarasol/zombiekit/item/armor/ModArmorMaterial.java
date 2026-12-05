@@ -46,7 +46,7 @@ public enum ModArmorMaterial implements StringRepresentable, ArmorMaterial {
         map.put(ArmorItem.Type.CHESTPLATE, 8);
         map.put(ArmorItem.Type.HELMET, 6);
     }), 15, SoundEvents.ARMOR_EQUIP_NETHERITE, 4f, 0.2f, () -> {
-        return Ingredient.of(ZombieKitItems.BULLETPROOF_INSERT.get());
+        return Ingredient.of(Items.NETHERITE_INGOT);
     });
 
     private static final int[] HEALTH_PER_SLOT = new int[]{13, 15, 16, 11};

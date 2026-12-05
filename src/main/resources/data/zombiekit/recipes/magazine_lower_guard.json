@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["B B", "SBS"],
+  "key": {
+    "B": { "item": "minecraft:book" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "item": "zombiekit:magazine_lower_guard" }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["RPR", "CKC", "S S"],
+  "key": {
+    "R": { "item": "zombiekit:rubber" },
+    "P": { "item": "zombiekit:plastics" },
+    "C": { "item": "zombiekit:cloth" },
+    "K": { "item": "minecraft:charcoal" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "item": "zombiekit:half_respirator" }
+}

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,7 +24,7 @@ public abstract class WornAttachmentLayerMixin<T extends LivingEntity,M extends 
     @Inject(method="renderArmorPiece", at=@At("HEAD"), cancellable=true)
     private void renderAttachments(PoseStack poses, MultiBufferSource buffers, T wearer, EquipmentSlot slot,
                                    int light, HumanoidModel<T> armorModel, CallbackInfo ci) {
-        var root = wearer.getItemBySlot(slot);
+        ItemStack root = wearer.getItemBySlot(slot);
         if (!(root.getItem() instanceof ArmorAttachmentHost)) return;
         WornAttachmentRenderer.render(new WornAttachmentRenderer.Context(poses,buffers,getParentModel(),light,root),slot);
         if (root.getItem() instanceof TacticalArmor) ci.cancel();

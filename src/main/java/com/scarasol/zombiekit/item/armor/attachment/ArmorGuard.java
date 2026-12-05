@@ -77,7 +77,7 @@ public record ArmorGuard(GuardPiece stats) implements ArmorEffect.Attributes, Ar
     }
 
     private static boolean takesArmorWear(ArmorLoadout.Entry entry, List<ArmorLoadout.Entry> wearOrder) {
-        for (var candidate : wearOrder) {
+        for (ArmorLoadout.Entry candidate : wearOrder) {
             if (candidate.path().root() == entry.path().root() && candidate.stack().isDamageableItem()
                     && candidate.stack().getItem() instanceof ArmorAttachment part
                     && part.getEffects(candidate.stack()).stream().anyMatch(ArmorGuard.class::isInstance)) {
@@ -103,6 +103,10 @@ public record ArmorGuard(GuardPiece stats) implements ArmorEffect.Attributes, Ar
         if (heavyThrough > 0 && heavyThrough >= lightBelow && heavyChance > 0) {
             lines.add(Component.translatable("armor.zombiekit.tooltip.melee_block_range",
                     format(lightBelow), format(heavyThrough), heavyChance).withStyle(ChatFormatting.GRAY));
+        }
+        if (camouflageScore(stack) < 0) {
+            lines.add(Component.translatable("armor.zombiekit.tooltip.guard_camouflage_penalty")
+                    .withStyle(ChatFormatting.GRAY));
         }
         if (!flag.isAdvanced() || !stack.isDamaged()) {
             lines.add(Component.translatable("item.durability", stack.getMaxDamage() - stack.getDamageValue(),

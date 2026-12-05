@@ -23,7 +23,7 @@ public final class TaczFlashParticles {
         if (!ThermalShader.drawingGun(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)) return original;
         Float heat = emitters.get(emitter);
         if (heat == null) return original;
-        var mask = flashBuffer(particles, texture, heat);
+        VertexConsumer mask = flashBuffer(particles, texture, heat);
         return VertexMultiConsumer.create(original, mask);
     }
 

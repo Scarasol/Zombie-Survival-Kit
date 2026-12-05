@@ -20,7 +20,7 @@ public abstract class ThermalEmbeddiumBuildMixin {
 
     @Inject(method = BUILD, at = @At("RETURN"))
     private void zombiekit$end(CallbackInfoReturnable<ChunkBuildOutput> ci) {
-        var output = ci.getReturnValue();
+        ChunkBuildOutput output = ci.getReturnValue();
         if (output != null) CompiledHeatFaces.bind(output.info);
         CompiledHeatFaces.end();
     }

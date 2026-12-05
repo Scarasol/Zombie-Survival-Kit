@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["AXA", "PEP", "XTX"],
+  "key": {
+    "A": { "item": "minecraft:amethyst_shard" },
+    "X": { "item": "zombiekit:special_steel_sheet" },
+    "P": { "item": "zombiekit:plastics" },
+    "E": { "item": "zombiekit:battery" },
+    "T": { "item": "zombiekit:special_ceramics" }
+  },
+  "result": { "item": "zombiekit:thermal_optic" }
+}

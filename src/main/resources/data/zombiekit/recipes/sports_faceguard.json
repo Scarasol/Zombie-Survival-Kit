@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["W W", "WRW", "S S"],
+  "key": {
+    "W": { "item": "zombiekit:iron_wire" },
+    "R": { "item": "zombiekit:rubber" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "item": "zombiekit:sports_faceguard" }
+}

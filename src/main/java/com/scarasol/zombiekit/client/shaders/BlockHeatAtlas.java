@@ -1,5 +1,6 @@
 package com.scarasol.zombiekit.client.shaders;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.scarasol.zombiekit.api.BlockHeatProvider;
 import com.scarasol.zombiekit.init.ZombieKitTags;
 import net.minecraft.client.Minecraft;
@@ -21,6 +22,7 @@ import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -183,7 +185,7 @@ final class BlockHeatAtlas implements AutoCloseable {
             directory.upload();
             directoryDirty = false;
         }
-        var updates = surfaceUpdates.iterator();
+        Iterator<Long> updates = surfaceUpdates.iterator();
         while (updates.hasNext() && System.nanoTime() - start < UPDATE_BUDGET_NS) {
             long key = updates.next();
             updates.remove();
@@ -191,7 +193,7 @@ final class BlockHeatAtlas implements AutoCloseable {
             surfaces.begin();
             for (BlockPos pos : surfacePositions.get(key)) {
                 cursor.set(pos);
-                var state = world.getBlockState(pos);
+                BlockState state = world.getBlockState(pos);
                 int heat = heatValue(state);
                 if (heat > 0) surfaces.add(state, world, pos, heat);
             }
@@ -240,7 +242,7 @@ final class BlockHeatAtlas implements AutoCloseable {
             texture.close();
             texture = larger;
         }
-        var pixels = texture.getPixels();
+        NativeImage pixels = texture.getPixels();
         for (int i = 0; i < packed.length; i++) {
             pixels.setPixelRGBA(left + i % TILE_WIDTH, top + i / TILE_WIDTH, packed[i]);
         }

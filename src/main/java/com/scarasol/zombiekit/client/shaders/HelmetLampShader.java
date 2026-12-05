@@ -12,15 +12,20 @@ import com.scarasol.zombiekit.item.armor.attachment.ArmorDevices;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorSlot;
 import com.scarasol.zombiekit.mixin.LightTextureAccessor;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.EffectInstance;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
@@ -44,14 +49,14 @@ public class HelmetLampShader {
 
     private static void prepare(Minecraft mc) throws IOException {
         if (chain == null) chain = new LampChain(mc);
-        var lit = chain.getTempTarget("lit");
-        var main = mc.getMainRenderTarget();
+        RenderTarget lit = chain.getTempTarget("lit");
+        RenderTarget main = mc.getMainRenderTarget();
         if (lit.width != main.width || lit.height != main.height) chain.resize(main.width, main.height);
     }
 
     private static boolean enabled(LivingEntity wearer) {
         if (wearer.isSpectator() || !wearer.isAlive()) return false;
-        var lamp = ArmorLoadout.child(wearer.getItemBySlot(EquipmentSlot.HEAD), ArmorSlot.LAMP.slotId());
+        ItemStack lamp = ArmorLoadout.child(wearer.getItemBySlot(EquipmentSlot.HEAD), ArmorSlot.LAMP.slotId());
         return lamp.is(ZombieKitItems.HELMET_FLASHLIGHT.get()) && ArmorDevices.enabled(lamp);
     }
 
@@ -60,11 +65,11 @@ public class HelmetLampShader {
         Minecraft mc = Minecraft.getInstance();
         if (type != RenderType.solid() || failed || mc.level == null || ThermalShader.isActive()) return false;
         if (ModList.get().isLoaded("oculus") && ShaderPacks.active()) return false;
-        for (var entity : mc.level.entitiesForRendering()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity wearer) || !enabled(wearer)) continue;
             try {
                 prepare(mc);
-                var main = mc.getMainRenderTarget();
+                RenderTarget main = mc.getMainRenderTarget();
                 main.bindWrite(false);
                 attach(GL30.GL_COLOR_ATTACHMENT1, chain.getTempTarget("material").getColorTextureId());
                 attach(GL30.GL_COLOR_ATTACHMENT2, chain.getTempTarget("lighting").getColorTextureId());
@@ -94,12 +99,12 @@ public class HelmetLampShader {
 
     public static void endTerrain(PoseStack pose, Matrix4f projection) {
         Minecraft mc = Minecraft.getInstance();
-        var main = mc.getMainRenderTarget();
+        RenderTarget main = mc.getMainRenderTarget();
         main.bindWrite(false);
         GL30.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
         attach(GL30.GL_COLOR_ATTACHMENT1, 0);
         attach(GL30.GL_COLOR_ATTACHMENT2, 0);
-        var base = chain.getTempTarget("terrain");
+        RenderTarget base = chain.getTempTarget("terrain");
         ThermalShader.copyDepth(main, base);
         blitColor(main, base);
         main.bindWrite(false);
@@ -142,10 +147,10 @@ public class HelmetLampShader {
     }
 
     private static void draw(Minecraft mc, float tick, boolean terrainPass) {
-        var camera = mc.gameRenderer.getMainCamera();
-        var main = mc.getMainRenderTarget();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        RenderTarget main = mc.getMainRenderTarget();
         int range = ArmorAttachmentConfig.LIGHT_RANGE.get();
-        for (var entity : mc.level.entitiesForRendering()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity wearer) || !enabled(wearer)) continue;
             boolean firstPerson = wearer == camera.getEntity() && !camera.isDetached();
             float yaw = firstPerson ? camera.getYRot() : Mth.rotLerp(tick, wearer.yHeadRotO, wearer.yHeadRot);
@@ -156,8 +161,8 @@ public class HelmetLampShader {
             origin = origin.add(left.scale(0.19)).add(forward.scale(0.10)).add(0, 0.08, 0);
             try {
                 prepare(mc);
-                var lit = chain.getTempTarget("lit");
-                var effect = chain.pass.getEffect();
+                RenderTarget lit = chain.getTempTarget("lit");
+                EffectInstance effect = chain.pass.getEffect();
                 effect.safeGetUniform("TerrainPhase").set(terrainPass ? 1 : terrainReady ? 2 : 0);
                 effect.safeGetUniform("InverseViewProjection").set(viewProjection.invert(inverseViewProjection));
                 effect.safeGetUniform("ViewProjection").set(viewProjection);
@@ -189,7 +194,7 @@ public class HelmetLampShader {
         LampChain(Minecraft mc) throws IOException {
             super(mc.getTextureManager(), mc.getResourceManager(), mc.getMainRenderTarget(),
                     new ResourceLocation(ZombieKitMod.MODID, "shaders/post/helmet_lamp.json"));
-            var lightmap = ((LightTextureAccessor) mc.gameRenderer.lightTexture()).zombiekit$lightTexture();
+            DynamicTexture lightmap = ((LightTextureAccessor) mc.gameRenderer.lightTexture()).zombiekit$lightTexture();
             pass.addAuxAsset("BlockLightmap", lightmap::getId, 16, 16);
             resize(mc.getMainRenderTarget().width, mc.getMainRenderTarget().height);
         }

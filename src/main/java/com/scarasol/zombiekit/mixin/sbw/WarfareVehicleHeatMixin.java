@@ -36,13 +36,13 @@ public abstract class WarfareVehicleHeatMixin {
     private void zombiekit$captureBody(VehicleModelInstance model, PoseStack pose, MultiBufferSource source,
                                        RenderType body, RenderType polygons, int light, int overlay, Operation<Void> render,
                                        VehicleEntity entity) {
-        var texture = zombiekit$bodyTexture;
+        ResourceLocation texture = zombiekit$bodyTexture;
         if (texture == null || !EntityHeatGeometry.eligible(entity)) {
             render.call(model, pose, source, body, polygons, light, overlay);
             return;
         }
-        var material = ClientEventHandler.activeThermalImaging ? texture : SmartTextureBrightener.getSmartBrightenedTexture(texture, 3f);
-        var capture = new EntityHeatGeometry.Capture(source, texture, body, polygons);
+        ResourceLocation material = ClientEventHandler.activeThermalImaging ? texture : SmartTextureBrightener.getSmartBrightenedTexture(texture, 3f);
+        EntityHeatGeometry.Capture capture = new EntityHeatGeometry.Capture(source, texture, body, polygons);
         boolean success = false;
         try {
             render.call(model, pose, capture, body, polygons, light, overlay);

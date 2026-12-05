@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["VFV", "VCV", "CFC"],
+  "key": {
+    "V": { "tag": "minecraft:leaves" },
+    "F": { "item": "zombiekit:fibre" },
+    "C": { "item": "zombiekit:cloth" }
+  },
+  "result": { "item": "zombiekit:ghillie_cape" }
+}

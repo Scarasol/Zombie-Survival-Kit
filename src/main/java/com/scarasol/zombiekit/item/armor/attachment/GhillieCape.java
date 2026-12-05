@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,7 +41,7 @@ public class GhillieCape implements ArmorEffect.Action, ArmorEffect.Tick, ArmorE
     @Override
     public void execute(ServerPlayer wearer, ItemStack stack) {
         if (state(wearer, stack) != State.ENABLED) return;
-        var inventory = wearer.getInventory();
+        Inventory inventory = wearer.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             if (!inventory.getItem(i).is(Items.ROTTEN_FLESH)) continue;
             inventory.removeItem(i, 1);
@@ -62,12 +63,20 @@ public class GhillieCape implements ArmorEffect.Action, ArmorEffect.Tick, ArmorE
 
     @Override
     public Optional<Component> text(ItemStack stack) {
-        return Optional.of(Component.translatable(isSmeared(stack)
-                ? "armor.zombiekit.cape_smeared" : "armor.zombiekit.smear_rotten_flesh"));
+        return Optional.of(Component.translatable("armor.zombiekit.smear_rotten_flesh"));
+    }
+
+    @Override
+    public Component unavailableText(ItemStack stack) {
+        return Component.translatable(isSmeared(stack)
+                ? "armor.zombiekit.cape_smeared" : "armor.zombiekit.cape_needs_rotten_flesh");
     }
 
     @Override
     public void appendTooltip(ItemStack stack, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("armor.zombiekit.tooltip.cape_camouflage").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("armor.zombiekit.tooltip.cape_scent").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("armor.zombiekit.tooltip.cape_wash_off").withStyle(ChatFormatting.GRAY));
         if (isSmeared(stack)) {
             lines.add(Component.translatable("armor.zombiekit.cape_smeared").withStyle(ChatFormatting.GRAY));
         }

@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
+import java.io.BufferedReader;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
@@ -23,11 +24,11 @@ public record GunHeatMapping(Map<String, String> bones) {
     private static Map<ResourceLocation, GunHeatMapping> mappings = Map.of();
 
     static void reload(ResourceManager manager) {
-        var loaded = new HashMap<ResourceLocation, GunHeatMapping>();
+        HashMap<ResourceLocation, GunHeatMapping> loaded = new HashMap<ResourceLocation, GunHeatMapping>();
         manager.listResources("thermal/guns", id -> id.getPath().endsWith(".json")).forEach((id, resource) -> {
-            try (var reader = resource.openAsReader()) {
+            try (BufferedReader reader = resource.openAsReader()) {
                 JsonObject entries = GsonHelper.getAsJsonObject(GsonHelper.parse(reader), "bones");
-                var bones = new HashMap<String, String>();
+                HashMap<String, String> bones = new HashMap<String, String>();
                 entries.entrySet().forEach(entry -> {
                     String source = entry.getValue().getAsString();
                     if (!source.equals("barrel") && !source.equals("flash") && !source.equals("cold")
@@ -65,9 +66,9 @@ public record GunHeatMapping(Map<String, String> bones) {
         regions.forEach(region -> values.put(region.region(), region.heat()));
         float whole = values.getOrDefault(ThermalRegion.WHOLE, 0f);
         if (values.values().stream().noneMatch(value -> value > 0)) return new Signature(Map.of(), 0, 0, false);
-        var mapped = new HashMap<String, Float>();
+        HashMap<String, Float> mapped = new HashMap<String, Float>();
         boolean located = false;
-        for (var entry : bones.entrySet()) {
+        for (Map.Entry<String, String> entry : bones.entrySet()) {
             float heat = switch (entry.getValue()) {
                 case "cold" -> 0;
                 case "barrel" -> values.getOrDefault(ThermalRegion.BARREL, whole);

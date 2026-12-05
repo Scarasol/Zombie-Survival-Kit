@@ -5,9 +5,11 @@ import com.scarasol.zombiekit.network.KeyBindPacket;
 import com.scarasol.zombiekit.network.NetworkHandler;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import com.scarasol.zombiekit.client.screen.ArmorModificationScreen;
+import com.scarasol.zombiekit.client.screen.EquipmentModificationScreen;
+import com.scarasol.zombiekit.item.api.ModifiableWeapon;
 import com.scarasol.zombiekit.client.screen.ArmorWheelScreen;
 import com.scarasol.zombiekit.client.screen.WheelMenuRender;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.ShaderInstance;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraftforge.client.event.RegisterShadersEvent;
@@ -59,8 +61,8 @@ public class ZombieKitKeyMappings {
         private static boolean wheelHeld;
         @SubscribeEvent
         public static void onOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
-            var screen = Minecraft.getInstance().screen;
-            if (screen instanceof ArmorModificationScreen || (screen instanceof ArmorWheelScreen &&
+            Screen screen = Minecraft.getInstance().screen;
+            if (screen instanceof EquipmentModificationScreen || (screen instanceof ArmorWheelScreen &&
                     event.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id())))
                 event.setCanceled(true);
         }
@@ -70,14 +72,15 @@ public class ZombieKitKeyMappings {
             if (!ARMOR_WHEEL.isDown()) wheelHeld = false;
             if (Minecraft.getInstance().screen == null) {
                 if (ARMOR_FITTING.consumeClick())
-                    Minecraft.getInstance().setScreen(new ArmorModificationScreen());
+                    Minecraft.getInstance().setScreen(new EquipmentModificationScreen(EquipmentModificationScreen.Page.ARMOR));
                 else if (ARMOR_WHEEL.consumeClick()) {
                     if (!wheelHeld) ArmorWheelScreen.onWheelPress(Minecraft.getInstance());
                     wheelHeld = ARMOR_WHEEL.isDown();
                     while (ARMOR_WHEEL.consumeClick()) { /* 丢弃本次长按的重复输入。 */ }
-                } else if (MODIFICATION_GUI.consumeClick())
-                    NetworkHandler.PACKET_HANDLER.sendToServer(new KeyBindPacket(6));
-                else if (CHARGING_PARTS.consumeClick())
+                } else if (MODIFICATION_GUI.consumeClick()) {
+                    if (Minecraft.getInstance().player.getMainHandItem().getItem() instanceof ModifiableWeapon)
+                        Minecraft.getInstance().setScreen(new EquipmentModificationScreen(EquipmentModificationScreen.Page.WEAPON));
+                } else if (CHARGING_PARTS.consumeClick())
                     NetworkHandler.PACKET_HANDLER.sendToServer(new KeyBindPacket(7));
                 else if (FLAMETHROWER_RELOAD.consumeClick())
                     NetworkHandler.PACKET_HANDLER.sendToServer(new KeyBindPacket(8));

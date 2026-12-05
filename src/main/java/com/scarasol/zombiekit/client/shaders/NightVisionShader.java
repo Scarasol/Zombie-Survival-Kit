@@ -1,5 +1,6 @@
 package com.scarasol.zombiekit.client.shaders;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.scarasol.zombiekit.ZombieKitMod;
@@ -45,7 +46,7 @@ public final class NightVisionShader {
             return;
         }
         if (failed) return;
-        var main = mc.getMainRenderTarget();
+        RenderTarget main = mc.getMainRenderTarget();
         try {
             if (chain == null) {
                 chain = new PostChain(mc.getTextureManager(), mc.getResourceManager(), main, EFFECT);

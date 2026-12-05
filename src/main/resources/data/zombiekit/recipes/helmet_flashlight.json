@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [" G ", "UDU", " P "],
+  "key": {
+    "G": { "item": "minecraft:glass_pane" },
+    "U": { "item": "minecraft:copper_ingot" },
+    "D": { "item": "minecraft:redstone" },
+    "P": { "item": "zombiekit:plastics" }
+  },
+  "result": { "item": "zombiekit:helmet_flashlight" }
+}

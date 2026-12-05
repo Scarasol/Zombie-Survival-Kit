@@ -13,7 +13,6 @@ public class ZombieKitScreens {
     public static void clientLoad(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             MenuScreens.register(ZombieKitMenus.SHORTWAVE_RADIO_GUI.get(), ShortwaveRadioScreen::new);
-            MenuScreens.register(ZombieKitMenus.WEAPON_MODIFICATION_GUI.get(), WeaponModificationScreen::new);
             MenuScreens.register(ZombieKitMenus.VACUUM_PACKAGING_MACHINE_GUI.get(), VacuumPackagingMachineScreen::new);
             MenuScreens.register(ZombieKitMenus.MORTAR_RACK_MENU.get(), MortarRackScreen::new);
             MenuScreens.register(ZombieKitMenus.GENERATOR_GUI.get(), GeneratorScreen::new);

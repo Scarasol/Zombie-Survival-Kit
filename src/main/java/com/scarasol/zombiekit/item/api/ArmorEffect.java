@@ -44,6 +44,9 @@ public interface ArmorEffect {
         default State state(Player wearer, ItemStack stack) { return State.ENABLED; }
         default Optional<ResourceLocation> icon(ItemStack stack) { return Optional.empty(); }
         default Optional<Component> text(ItemStack stack) { return Optional.empty(); }
+        default Component unavailableText(ItemStack stack) {
+            return Component.translatable("armor.zombiekit.action_unavailable", stack.getHoverName());
+        }
         void execute(ServerPlayer wearer, ItemStack stack);
     }
 }

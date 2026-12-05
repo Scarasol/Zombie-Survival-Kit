@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["C C", "PRP", "CPC"],
+  "key": {
+    "C": { "item": "zombiekit:cloth" },
+    "P": { "item": "zombiekit:plastics" },
+    "R": { "item": "zombiekit:rubber" }
+  },
+  "result": { "item": "zombiekit:sports_torso_guard" }
+}

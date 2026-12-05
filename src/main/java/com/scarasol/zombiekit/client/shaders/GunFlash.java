@@ -1,6 +1,7 @@
 package com.scarasol.zombiekit.client.shaders;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.scarasol.zombiekit.api.client.ThermalEntityMaterial;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +15,7 @@ public final class GunFlash {
 
     public static void draw(PoseStack pose, MultiBufferSource buffers, float heat, boolean firstPerson,
                             ResourceLocation texture, float size, boolean flipV) {
-        var out = buffers.getBuffer(ThermalEntityMaterial.gun(texture, firstPerson));
+        VertexConsumer out = buffers.getBuffer(ThermalEntityMaterial.gun(texture, firstPerson));
         for (int i = 0; i < 4; i++) {
             int u = i == 1 || i == 2 ? 1 : 0;
             int v = i >= 2 ? 1 : 0;

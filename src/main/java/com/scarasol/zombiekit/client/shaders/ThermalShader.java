@@ -5,7 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
 import com.scarasol.zombiekit.ZombieKitMod;
+import com.scarasol.zombiekit.api.ThermalRegionProvider;
 import com.scarasol.zombiekit.api.client.ThermalEntityRenderer;
+import com.scarasol.zombiekit.api.client.ThermalItemRenderer;
 import com.scarasol.zombiekit.init.ZombieKitTags;
 import com.scarasol.zombiekit.item.armor.ExoArmor;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorDevices;
@@ -26,6 +28,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -137,7 +140,7 @@ public final class ThermalShader {
 
     public static void drawShaderPackHand(PoseStack pose, float tick) {
         if (!rendersShaderPackHand()) return;
-        var mc = Minecraft.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         drawingShaderPackHand = true;
         try {
             mc.gameRenderer.itemInHandRenderer.renderHandsWithItems(tick, pose, mc.renderBuffers().bufferSource(),
@@ -164,7 +167,7 @@ public final class ThermalShader {
 
     public static void drawGun(ItemDisplayContext context, java.util.function.Consumer<MultiBufferSource> draw) {
         if (!drawingGun(context)) return;
-        var mc = Minecraft.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (renderingEntities) {
             draw.accept(mc.renderBuffers().bufferSource());
             return;
@@ -423,7 +426,7 @@ public final class ThermalShader {
         if (!thirdPerson && (!frameReady || !context.firstPerson())) return false;
         if (stack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST)) return thirdPerson;
         BlockItem block = stack.getItem() instanceof BlockItem item ? item : null;
-        var custom = HeldItemHeat.renderer(stack, model);
+        ThermalItemRenderer custom = HeldItemHeat.renderer(stack, model);
         if (custom == null && thirdPerson && ModList.get().isLoaded("tacz") && TaczHeat.thirdPerson(stack, holder, context, pose, buffers)) return true;
         if (custom == null && thirdPerson && ModList.get().isLoaded("superbwarfare")) {
             LivingEntity previous = gunHolder;
@@ -434,7 +437,7 @@ public final class ThermalShader {
                 gunHolder = previous;
             }
         }
-        var regions = custom == null && !model.isCustomRenderer() ? HeldItemHeat.regions(stack, holder, context) : null;
+        ThermalRegionProvider regions = custom == null && !model.isCustomRenderer() ? HeldItemHeat.regions(stack, holder, context) : null;
         int heat = 0;
         if (custom == null && regions == null) {
             if (block == null || model.isCustomRenderer()) return false;
@@ -599,7 +602,7 @@ public final class ThermalShader {
         double x = Mth.lerp(tick, entity.xo, entity.getX()) - camera.x;
         double y = Mth.lerp(tick, entity.yo, entity.getY()) - camera.y;
         double z = Mth.lerp(tick, entity.zo, entity.getZ()) - camera.z;
-        var renderer = dispatcher.getRenderer(entity);
+        EntityRenderer<? super T> renderer = dispatcher.getRenderer(entity);
         if (renderer instanceof ThermalEntityRenderer<?> thermal) {
             Vec3 offset = renderer.getRenderOffset(entity, tick);
             pose.pushPose();

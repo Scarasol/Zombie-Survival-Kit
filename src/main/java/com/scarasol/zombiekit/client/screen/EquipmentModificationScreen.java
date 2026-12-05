@@ -1,15 +1,19 @@
 package com.scarasol.zombiekit.client.screen;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout.Entry;
-import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout.Path;
-import com.scarasol.zombiekit.network.ArmorAttachmentPacket;
+import com.scarasol.zombiekit.item.api.ModifiableWeapon;
+import com.scarasol.zombiekit.item.api.Parts.PartsType;
+import java.util.function.Predicate;
 import com.scarasol.zombiekit.network.NetworkHandler;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -21,18 +25,22 @@ import org.joml.Quaternionf;
 import java.util.*;
 
 /** 穿戴预览、宿主槽和贴边弹窗使用同一份服务端同步的穿戴数据。 */
-public class ArmorModificationScreen extends Screen {
+public class EquipmentModificationScreen extends Screen {
+    public enum Page { ARMOR, WEAPON }
+    private Page page;
     private static final ResourceLocation SLOTS = new ResourceLocation("zombiekit", "textures/screens/gui/armor_slots.png");
     private record Box(int x, int y, int w, int h) {
         boolean contains(double mx, double my) { return mx >= x && mx < x+w && my >= y && my < y+h; }
     }
-    private record Cell(Entry entry, Box box, boolean locked) {}
+    private record Cell(FittingTarget target, Box box, boolean locked, Component label, ItemStack stack,
+                        Predicate<ItemStack> accepts, ResourceLocation anchor) {}
     private record Choice(int index, Box box, boolean available) {}
     private final List<Cell> cells = new ArrayList<>();
     private final List<Choice> choices = new ArrayList<>();
-    private Path selected;
+    private FittingTarget selected;
     private Box popup;
     private float angle;
+    private float weaponAngle;
     private boolean dragging;
     private boolean painting;
     private EquipmentSlot paintSlot = EquipmentSlot.CHEST;
@@ -46,54 +54,71 @@ public class ArmorModificationScreen extends Screen {
     private static final ResourceLocation SWATCHES = new ResourceLocation("zombiekit","textures/screens/gui/camouflage_swatches.png");
     private static final int GOLD = 0xffeac574;
     private static final float SLOT_LABEL_SCALE = 0.8F;
+    private static final int PANEL_TOP = 26;
     private int scroll, maxScroll, choiceRow, maxChoiceRow;
 
-    public ArmorModificationScreen() { super(Component.translatable("armor.zombiekit.fitting")); }
+    public EquipmentModificationScreen(Page page) {
+        super(text("equipment_fitting"));
+        this.page = page;
+    }
     private Component name(ResourceLocation id) { return Component.translatable(id.toLanguageKey("armor")); }
     public boolean isPauseScreen() { return false; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partial) {
-        var player = minecraft.player;
+        LocalPlayer player = minecraft.player;
         if (player == null) return;
         g.fill(0, 0, width, height, 0xc20c1010);
         int panel = width / 2, margin = Math.max(8, (width - 440) / 2);
         int previewHeight = height - 21;
         int size = Math.min((previewHeight - 44) / 2, (panel - margin) / 2);
         int feet = (previewHeight + (int)(size * 1.8)) / 2;
-        if (painting) refreshSample(player);
-        renderPreview(g, player, (margin + panel) / 2, feet, size);
-        g.drawString(font, title, margin, 8, 0xffeeeeee);
-        command(g, tab(false), text("attachments"), !painting, true, mx, my);
-        command(g, tab(true), text("paint"), painting, true, mx, my);
+        boolean hasWeapon = player.getMainHandItem().getItem() instanceof ModifiableWeapon;
+        if (page == Page.WEAPON && !hasWeapon) switchPage(Page.ARMOR);
+        command(g, pageTab(Page.ARMOR), text("armor_page"), page == Page.ARMOR, true, mx, my);
+        command(g, pageTab(Page.WEAPON), text("weapon_page"), page == Page.WEAPON, hasWeapon, mx, my);
         cells.clear();
         choices.clear();
         popup = null;
-        if (painting) {
-            renderPaint(g, player, panel, mx, my);
-            return;
+        if (page == Page.WEAPON) {
+            renderWeapon(g, player.getMainHandItem(), margin, panel);
+        } else {
+            if (painting) refreshSample(player);
+            g.enableScissor(0,0,panel,height-22);
+            renderPreview(g, player, (margin + panel) / 2, feet, size);
+            g.disableScissor();
+            command(g, tab(false), text("attachments"), !painting, true, mx, my);
+            command(g, tab(true), text("paint"), painting, true, mx, my);
+            if (painting) renderPaint(g, player, panel, mx, my);
+            else layoutArmor(g, player, panel);
         }
-        var slots = ArmorLoadout.slots(player);
-        var locks = ArmorLoadout.locks(slots);
-        var groups = new LinkedHashMap<ResourceLocation, List<Entry>>();
+        if (page == Page.WEAPON || !painting) renderCells(g, mx, my, (margin+panel)/2, feet, size);
+        if (!hasWeapon && pageTab(Page.WEAPON).contains(mx,my))
+            g.renderTooltip(font,text("no_weapon"),mx,my);
+    }
+
+    private void layoutArmor(GuiGraphics g, LocalPlayer player, int panel) {
+        List<Entry> slots = ArmorLoadout.slots(player);
+        Set<ResourceLocation> locks = ArmorLoadout.locks(slots);
+        LinkedHashMap<ResourceLocation, List<Entry>> groups = new LinkedHashMap<ResourceLocation, List<Entry>>();
         for (Entry entry : slots) if (entry.path().slots().size() == 1)
             groups.computeIfAbsent(entry.slot().partId(), ignored -> new ArrayList<>()).add(entry);
-        int y = 22 - scroll;
+        int y = PANEL_TOP - scroll;
         int rowHeight = 22 + font.lineHeight;
-        g.enableScissor(panel - 6, 19, width, height - 3);
-        for (var group : groups.entrySet()) {
+        g.enableScissor(panel - 6, PANEL_TOP, width, height - 3);
+        for (Map.Entry<ResourceLocation, List<Entry>> group : groups.entrySet()) {
             g.drawString(font, name(group.getKey()), panel, y, 0xffdddddd);
             y += font.lineHeight + 2;
             List<Entry> parents = group.getValue();
             int stride = slotStride(parents);
             int cols = Mth.clamp((width-panel-2)/stride,1,4);
             for (int start = 0; start < parents.size(); start += cols) {
-                var row = parents.subList(start, Math.min(start + cols, parents.size()));
+                List<Entry> row = parents.subList(start, Math.min(start + cols, parents.size()));
                 for (int i = 0; i < row.size(); i++) addCell(row.get(i), panel + (stride-23)/2 + stride*i, y, locks);
                 y += rowHeight;
                 for (Entry parent : row) {
-                    var children = slots.stream().filter(entry -> {
-                        var path = entry.path();
+                    List<Entry> children = slots.stream().filter(entry -> {
+                        ArmorLoadout.Path path = entry.path();
                         return path.root() == parent.path().root() && path.slots().size() == 2 && path.slots().get(0).equals(parent.slot().slotId());
                     }).toList();
                     int childStride = slotStride(children);
@@ -111,22 +136,29 @@ public class ArmorModificationScreen extends Screen {
         }
         maxScroll = Math.max(0, y + scroll - height + 4);
         scroll = Math.min(scroll, maxScroll);
+        g.disableScissor();
+        if (groups.isEmpty()) g.drawWordWrap(font,text("no_host"),panel,30,width-panel-8,0xffaaaaaa);
+    }
+
+    private void renderCells(GuiGraphics g, int mx, int my, int center, int feet, int size) {
+        LocalPlayer player = minecraft.player;
+        g.enableScissor(width/2-6,PANEL_TOP,width,height-3);
         Cell active = null;
         for (Cell cell : cells) {
-            boolean chosen = cell.entry.path().equals(selected);
+            boolean chosen = cell.target.equals(selected);
             Box b = cell.box;
             boolean hovered = selected == null && b.contains(mx,my);
-            drawSlot(g, b, cell.entry.stack().isEmpty(), cell.locked, chosen || hovered);
-            if (!cell.entry.stack().isEmpty()) {
+            drawSlot(g, b, cell.stack.isEmpty(), cell.locked, chosen || hovered);
+            if (!cell.stack.isEmpty()) {
                 if (chosen) {
-                    int color = ArmorLoadout.exchange(player, selected, -1, false) ? 0xffeeeeee : 0xff777777;
+                    int color = selected.canExchange(player,-1) ? 0xffeeeeee : 0xff777777;
                     g.fill(b.x+8,b.y+3,b.x+10,b.y+11,color);
                     g.fill(b.x+6,b.y+8,b.x+12,b.y+10,color);
                     g.fill(b.x+7,b.y+10,b.x+11,b.y+11,color);
                     g.fill(b.x+4,b.y+12,b.x+5,b.y+15,color);
                     g.fill(b.x+13,b.y+12,b.x+14,b.y+15,color);
                     g.fill(b.x+4,b.y+14,b.x+14,b.y+15,color);
-                } else g.renderItem(cell.entry.stack(),b.x+1,b.y+1);
+                } else g.renderItem(cell.stack,b.x+1,b.y+1);
             }
             if (chosen && !cell.locked) {
                 active = cell;
@@ -135,31 +167,32 @@ public class ArmorModificationScreen extends Screen {
             g.pose().pushPose();
             g.pose().translate(b.x+b.w/2, b.y+b.h+2, 0);
             g.pose().scale(SLOT_LABEL_SCALE, SLOT_LABEL_SCALE, 1);
-            g.drawCenteredString(font,name(cell.entry.slot().slotId()),0,0,
+            g.drawCenteredString(font,cell.label,0,0,
                     chosen ? GOLD : cell.locked || selected != null ? 0xff929896 : 0xffc7ccc8);
             g.pose().popPose();
         }
         g.disableScissor();
         if (active != null) {
-            drawAnchor(g,active,(margin+panel)/2,feet,size);
+            if (active.anchor != null) drawAnchor(g,active,center,feet,size);
             g.pose().pushPose();
             g.pose().translate(0,0,300);
             drawPicker(g, active, mx, my);
             g.pose().popPose();
         }
         else selected = null;
-        if (groups.isEmpty()) g.drawWordWrap(font, Component.translatable("armor.zombiekit.no_host"),panel,30,width-panel-8,0xffaaaaaa);
         if (popup == null || !popup.contains(mx,my)) {
-            for (Cell cell : cells) if (my >= 19 && cell.box.contains(mx,my)) {
-                var stack = cell.entry.stack();
-                var label = name(cell.entry.slot().slotId()).copy().append(" / ").append(stack.isEmpty()
+            for (Cell cell : cells) if (my >= PANEL_TOP && cell.box.contains(mx,my)) {
+                ItemStack stack = cell.stack;
+                MutableComponent label = cell.label.copy().append(" / ").append(stack.isEmpty()
                         ? Component.translatable(cell.locked ? "armor.zombiekit.locked" : "armor.zombiekit.empty") : stack.getHoverName());
-                if (cell.entry.path().equals(selected) && !stack.isEmpty())
-                    label = Component.translatable(ArmorLoadout.exchange(player, selected, -1, false) ? "armor.zombiekit.remove" : "armor.zombiekit.full", stack.getHoverName());
+                if (cell.locked && cell.target instanceof FittingTarget.Weapon weapon)
+                    label = text("locked_" + weapon.slot().label).copy();
+                if (cell.target.equals(selected) && !stack.isEmpty())
+                    label = Component.translatable(selected.canExchange(player,-1) ? "armor.zombiekit.remove" : "armor.zombiekit.full", stack.getHoverName());
                 if (stack.isEmpty()) {
                     g.renderTooltip(font,label,mx,my);
                 } else {
-                    var lines = new ArrayList<>(getTooltipFromItem(minecraft, stack));
+                    ArrayList<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, stack));
                     if (!lines.isEmpty()) lines.remove(0);
                     lines.add(0, label);
                     g.renderComponentTooltip(font,lines,mx,my);
@@ -174,7 +207,7 @@ public class ArmorModificationScreen extends Screen {
         float pitch = player.getXRot();
         float headYaw = player.yHeadRot;
         float previousHeadYaw = player.yHeadRotO;
-        var armorInventory = player.getInventory().armor;
+        NonNullList<ItemStack> armorInventory = player.getInventory().armor;
         ItemStack original = armorInventory.get(paintSlot.getIndex());
         boolean tryOn = painting && sample != null && original.getItem() instanceof TacticalArmor && sample != Camouflage.of(original);
         try {
@@ -187,7 +220,7 @@ public class ArmorModificationScreen extends Screen {
             player.yBodyRot = player.yHeadRot = player.yHeadRotO = 180.0F;
             player.setYRot(180.0F);
             player.setXRot(0.0F);
-            var rotation = new Quaternionf().rotateZ((float)Math.PI).rotateY((float)Math.toRadians(angle));
+            Quaternionf rotation = new Quaternionf().rotateZ((float)Math.PI).rotateY((float)Math.toRadians(angle));
             InventoryScreen.renderEntityInInventory(graphics, x, y, size, rotation, null, player);
         } finally {
             if (tryOn) armorInventory.set(paintSlot.getIndex(), original);
@@ -207,6 +240,48 @@ public class ArmorModificationScreen extends Screen {
         return Math.min(82, (width / 2 - 14) / 2);
     }
 
+    private Box pageTab(Page page) {
+        int w = commandWidth();
+        return new Box(width/2 + (page == Page.WEAPON ? w+4 : 0), 3, w, 18);
+    }
+
+    private void switchPage(Page next) {
+        page = next;
+        selected = null;
+        popup = null;
+        dragging = false;
+        cells.clear();
+        choices.clear();
+    }
+
+    private Component weaponLabel(PartsType slot) {
+        return Component.translatable("gui.zombiekit.weapon_modification_gui." + slot.label);
+    }
+
+    private void renderWeapon(GuiGraphics g, ItemStack host, int margin, int panel) {
+        int center = (margin + panel)/2;
+        int scale = Mth.clamp(Math.min(panel-margin-14,height-64)/16,1,7);
+        g.drawCenteredString(font,font.plainSubstrByWidth(host.getHoverName().getString(),panel-margin-4),center,32,0xffeeeeee);
+        g.pose().pushPose();
+        g.pose().translate(center, (height+35)/2, 150);
+        g.pose().mulPose(new Quaternionf().rotationY((float)Math.toRadians(weaponAngle)));
+        g.pose().scale(scale,scale,scale);
+        // 抵消 renderItem 的 GUI 深度偏移，让武器绕物品中心旋转。
+        g.pose().translate(0,0,-150);
+        g.renderItem(host,-8,-8);
+        g.pose().popPose();
+        g.drawString(font,text("weapon_parts"),panel,PANEL_TOP,0xffdddddd);
+        int stride = 23;
+        for (PartsType slot : PartsType.values()) stride = Math.max(stride,Mth.ceil(font.width(weaponLabel(slot))*SLOT_LABEL_SCALE)+6);
+        int columns = Mth.clamp((width-panel-2)/stride,1,3);
+        for (PartsType slot : PartsType.values()) {
+            int i = slot.ordinal();
+            Box box = new Box(panel + (stride-23)/2 + i%columns*stride, PANEL_TOP+2+font.lineHeight+i/columns*(22+font.lineHeight),18,18);
+            cells.add(new Cell(new FittingTarget.Weapon(slot),box,!slot.unlocked(host),weaponLabel(slot),
+                    slot.installed(host),slot::accepts,null));
+        }
+    }
+
     private Box tab(boolean paint) {
         int w = commandWidth();
         int center = (Math.max(8, (width - 440) / 2) + width / 2) / 2;
@@ -223,11 +298,11 @@ public class ArmorModificationScreen extends Screen {
 
     private void refreshSample(LocalPlayer player) {
         if (!(player.getItemBySlot(paintSlot).getItem() instanceof TacticalArmor))
-            for (var slot : GARMENTS) if (player.getItemBySlot(slot).getItem() instanceof TacticalArmor) {
+            for (EquipmentSlot slot : GARMENTS) if (player.getItemBySlot(slot).getItem() instanceof TacticalArmor) {
                 paintSlot = slot;
                 break;
             }
-        var host = player.getItemBySlot(paintSlot);
+        ItemStack host = player.getItemBySlot(paintSlot);
         if (!ItemStack.matches(sampleHost,host)) sampleHost = host.copy();
         if (sample == null && host.getItem() instanceof TacticalArmor) sample = Camouflage.of(host);
     }
@@ -243,16 +318,17 @@ public class ArmorModificationScreen extends Screen {
         swatches.clear();
         confirm = null;
         int stride = 32;
-        for (var color : Camouflage.values()) stride = Math.max(stride,font.width(color.label())+4);
+        for (Camouflage color : Camouflage.values()) stride = Math.max(stride,font.width(color.label())+4);
         int cols = Mth.clamp((width-x-4)/stride,1,6);
         int rows = (Camouflage.values().length + cols-1)/cols;
-        maxPaintScroll = sampleHost.isEmpty() ? 0 : Math.max(0,141 + rows*35-height);
+        maxPaintScroll = sampleHost.isEmpty() ? 0 : Math.max(0,PANEL_TOP+131 + rows*35-height);
         paintScroll = Mth.clamp(paintScroll,0,maxPaintScroll);
-        int y = 10-paintScroll;
+        int y = PANEL_TOP-paintScroll;
+        g.enableScissor(x,PANEL_TOP,width,height);
         g.drawString(font, text("paint"), x, y, 0xffeeeeee);
         y += 17;
-        for (var slot : GARMENTS) {
-            var host = player.getItemBySlot(slot);
+        for (EquipmentSlot slot : GARMENTS) {
+            ItemStack host = player.getItemBySlot(slot);
             int sx = x + GARMENTS.indexOf(slot)*22;
             Box b = new Box(sx,y,18,18);
             boolean available = host.getItem() instanceof TacticalArmor;
@@ -265,6 +341,7 @@ public class ArmorModificationScreen extends Screen {
         y += 24;
         if (!(sampleHost.getItem() instanceof TacticalArmor)) {
             g.drawWordWrap(font,text("no_paint_host"),x,y,width-x-4,0xffaaaaaa);
+            g.disableScissor();
             return;
         }
         Camouflage current = Camouflage.of(sampleHost);
@@ -272,7 +349,7 @@ public class ArmorModificationScreen extends Screen {
         y += 18;
         g.drawString(font,text("patterns"),x,y,0xffa4afa8);
         y += 12;
-        for (var color : Camouflage.values()) {
+        for (Camouflage color : Camouflage.values()) {
             int sx = x + color.ordinal()%cols*stride, sy = y + color.ordinal()/cols*35;
             Box b = new Box(sx,sy,30,20);
             swatches.put(b,color);
@@ -292,7 +369,8 @@ public class ArmorModificationScreen extends Screen {
         g.drawString(font,text("cost",sample.dye().getDescription()),x+20,y+4,0xffdddddd);
         confirm = new Box(x,y+22,commandWidth(),18);
         command(g,confirm,text("confirm_paint"),true,canSpray(player),mx,my);
-        for (var entry : garments.entrySet()) if (entry.getKey().contains(mx,my))
+        g.disableScissor();
+        for (Map.Entry<Box, EquipmentSlot> entry : garments.entrySet()) if (my >= PANEL_TOP && entry.getKey().contains(mx,my))
             g.renderTooltip(font,player.getItemBySlot(entry.getValue()).getHoverName(),mx,my);
     }
 
@@ -303,7 +381,8 @@ public class ArmorModificationScreen extends Screen {
     }
 
     private void addCell(Entry e,int x,int y,Set<ResourceLocation> locks) {
-        cells.add(new Cell(e,new Box(x,y,18,18),locks.contains(e.slot().slotId())));
+        cells.add(new Cell(new FittingTarget.Armor(e.path()),new Box(x,y,18,18),locks.contains(e.slot().slotId()),
+                name(e.slot().slotId()),e.stack(),e.slot().accepts(),e.slot().partId()));
     }
     /** 改装格使用薄框和半透明底，给空位和被锁位置各自的标记。 */
     private void drawSlot(GuiGraphics g, Box box, boolean empty, boolean locked, boolean focus) {
@@ -311,7 +390,7 @@ public class ArmorModificationScreen extends Screen {
         g.blit(SLOTS, box.x, box.y, frame*18, 0, 18, 18, 90, 18);
     }
     private void drawAnchor(GuiGraphics g, Cell cell, int center, int feet, int size) {
-        ResourceLocation group = cell.entry.slot().partId();
+        ResourceLocation group = cell.anchor;
         if (!group.getNamespace().equals("zombiekit")) return;
         double anchorY = switch (group.getPath()) {
             case "head" -> 1.67;
@@ -327,7 +406,7 @@ public class ArmorModificationScreen extends Screen {
         double y = feet - size * anchorY;
         double dx = cell.box.x - 2 - x;
         double dy = cell.box.y + 9 - y;
-        var pose = g.pose();
+        PoseStack pose = g.pose();
         pose.pushPose();
         pose.translate(x, y, 0);
         pose.mulPose(new Quaternionf().rotationZ((float)Math.atan2(dy, dx)));
@@ -337,39 +416,39 @@ public class ArmorModificationScreen extends Screen {
         pose.popPose();
     }
     private void drawPicker(GuiGraphics g, Cell cell, int mx, int my) {
-        var player = minecraft.player;
+        LocalPlayer player = minecraft.player;
         List<Integer> candidates = new ArrayList<>();
         for (int i = 0; i < player.getInventory().items.size(); i++)
-            if (cell.entry.slot().accepts().test(player.getInventory().getItem(i))) candidates.add(i);
+            if (cell.accepts.test(player.getInventory().getItem(i))) candidates.add(i);
         Box b = cell.box;
         int room = Math.max(b.x-3,width-b.x-21);
         int w = Math.min(132,room);
         int cols = Mth.clamp((w-8)/20,1,4);
         int rows = Math.max(1,(candidates.size()+cols-1)/cols);
-        int visible = Math.min(rows,Math.max(1,(height-44)/20));
+        int visible = Math.min(rows,Math.max(1,(height-PANEL_TOP-33)/20));
         maxChoiceRow = rows-visible;
         choiceRow = Mth.clamp(choiceRow,0,maxChoiceRow);
         int h = 32+visible*20;
         int x = b.x+20+w <= width ? b.x+20 : b.x-2-w;
-        int y = Mth.clamp(b.y,1,Math.max(1,height-h-1));
+        int y = Mth.clamp(b.y,PANEL_TOP,Math.max(PANEL_TOP,height-h-1));
         popup = new Box(x,y,w,h);
         g.fill(x,y,x+w,y+h,0xff242725);
         g.renderOutline(x,y,w,h,0xff898f87);
-        Component breadcrumb = name(cell.entry.slot().slotId());
-        if (cell.entry.path().slots().size() == 2) {
-            var host = ArmorLoadout.child(player.getItemBySlot(selected.root()),selected.slots().get(0));
+        Component breadcrumb = cell.label;
+        if (selected instanceof FittingTarget.Armor armor && armor.path().slots().size() == 2) {
+            ItemStack host = ArmorLoadout.child(player.getItemBySlot(armor.path().root()),armor.path().slots().get(0));
             breadcrumb = host.getHoverName().copy().append(" / ").append(breadcrumb);
         }
         g.drawString(font,font.plainSubstrByWidth(breadcrumb.getString(),w-20),x+4,y+4,0xffeeeeee);
         g.drawString(font,"\u00d7",x+w-11,y+3,0xffdddddd);
-        Component current = cell.entry.stack().isEmpty() ? Component.translatable("armor.zombiekit.empty") :
-                Component.translatable("armor.zombiekit.installed",cell.entry.stack().getHoverName());
+        Component current = cell.stack.isEmpty() ? Component.translatable("armor.zombiekit.empty") :
+                Component.translatable("armor.zombiekit.installed",cell.stack.getHoverName());
         g.drawString(font,font.plainSubstrByWidth(current.getString(),w-8),x+4,y+16,0xffbcbeb9);
         if (candidates.isEmpty()) g.drawString(font,Component.translatable("armor.zombiekit.no_choices"),x+4,y+32,0xffaaaaaa);
         for (int j=choiceRow*cols; j<Math.min(candidates.size(),(choiceRow+visible)*cols); j++) {
             int index=candidates.get(j), sx=x+4+(j%cols)*20, sy=y+29+(j/cols-choiceRow)*20;
-            var stack=player.getInventory().getItem(index);
-            boolean ok=ArmorLoadout.exchange(player,selected,index,false);
+            ItemStack stack=player.getInventory().getItem(index);
+            boolean ok=selected.canExchange(player,index);
             Box choice = new Box(sx,sy,18,18);
             choices.add(new Choice(index,choice,ok));
             drawSlot(g, choice, false, false, ok && choice.contains(mx,my));
@@ -378,45 +457,51 @@ public class ArmorModificationScreen extends Screen {
             if (!ok) g.fill(sx,sy,sx+18,sy+18,200,0x99000000);
         }
         for (Choice choice : choices) if (choice.box.contains(mx,my)) {
-            var stack = player.getInventory().getItem(choice.index);
-            var lines = new ArrayList<>(getTooltipFromItem(minecraft,stack));
+            ItemStack stack = player.getInventory().getItem(choice.index);
+            ArrayList<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft,stack));
             if (!choice.available) lines.add(Component.translatable("armor.zombiekit.unavailable"));
             g.renderComponentTooltip(font,lines,mx,my);
         }
     }
     private void exchange(int index) {
-        NetworkHandler.PACKET_HANDLER.sendToServer(ArmorAttachmentPacket.create(minecraft.player,selected,index,null));
+        selected.submit(minecraft.player,index);
         selected=null;
+        popup=null;
+        choices.clear();
     }
     public boolean mouseClicked(double x,double y,int button) {
         if (button != 0) return false;
-        if (popup != null && popup.contains(x,y)) {
+        for (Page next : Page.values()) if (pageTab(next).contains(x,y)) {
+            if (next != page && (next == Page.ARMOR || minecraft.player.getMainHandItem().getItem() instanceof ModifiableWeapon)) switchPage(next);
+            return true;
+        }
+        if (selected != null && popup != null && popup.contains(x,y)) {
             if (x >= popup.x+popup.w-15 && y < popup.y+15) selected=null;
             else for (Choice c : choices) if (c.available && c.box.contains(x,y)) { exchange(c.index); break; }
             return true;
         }
         if (selected != null) {
-            for (Cell c : cells) if (c.entry.path().equals(selected) && c.box.contains(x,y)) {
-                if (c.entry.stack().isEmpty()) selected=null;
-                else if (ArmorLoadout.exchange(minecraft.player,selected,-1,false)) exchange(-1);
+            for (Cell c : cells) if (c.target.equals(selected) && c.box.contains(x,y)) {
+                if (c.stack.isEmpty()) selected=null;
+                else if (selected.canExchange(minecraft.player,-1)) exchange(-1);
                 return true;
             }
             selected=null;
             return true;
         }
-        if (tab(false).contains(x,y) || tab(true).contains(x,y)) {
+        if (page == Page.ARMOR && (tab(false).contains(x,y) || tab(true).contains(x,y))) {
             boolean openPaint = tab(true).contains(x,y);
             if (openPaint && !painting) sample = null;
             painting = openPaint;
             return true;
         }
-        if (painting && x >= width/2) {
-            for (var entry : garments.entrySet()) if (entry.getKey().contains(x,y)) {
+        if (page == Page.ARMOR && painting && x >= width/2 && y >= PANEL_TOP) {
+            for (Map.Entry<Box, EquipmentSlot> entry : garments.entrySet()) if (entry.getKey().contains(x,y)) {
                 paintSlot = entry.getValue();
                 refreshSample(minecraft.player);
                 return true;
             }
-            for (var entry : swatches.entrySet()) if (entry.getKey().contains(x,y)) {
+            for (Map.Entry<Box, Camouflage> entry : swatches.entrySet()) if (entry.getKey().contains(x,y)) {
                 sample = entry.getValue();
                 return true;
             }
@@ -425,24 +510,25 @@ public class ArmorModificationScreen extends Screen {
             return true;
         }
         if (x < width/2) { dragging=true; return true; }
-        for (Cell c : cells) if (y >= 19 && c.box.contains(x,y) && !c.locked) {
-            selected=c.entry.path(); choiceRow=0; return true;
+        for (Cell c : cells) if (y >= PANEL_TOP && c.box.contains(x,y) && !c.locked) {
+            selected=c.target; choiceRow=0; return true;
         }
         return false;
     }
     public boolean mouseDragged(double x,double y,int button,double dx,double dy) {
         if (!dragging || button!=0) return false;
-        angle=(angle+(float)dx*2)%360;
+        if (page == Page.WEAPON) weaponAngle=(weaponAngle+(float)dx*2)%360;
+        else angle=(angle+(float)dx*2)%360;
         return true;
     }
     public boolean mouseReleased(double x,double y,int button) { dragging=false; return super.mouseReleased(x,y,button); }
     public boolean mouseScrolled(double x,double y,double delta) {
-        if (painting) {
+        if (page == Page.ARMOR && painting) {
             if (x >= width/2) paintScroll = Mth.clamp(paintScroll-(int)Math.signum(delta)*20,0,maxPaintScroll);
             return true;
         }
         if (selected != null) choiceRow=Mth.clamp(choiceRow-(int)Math.signum(delta),0,maxChoiceRow);
-        else scroll=Mth.clamp(scroll-(int)Math.signum(delta)*20,0,maxScroll);
+        else if (page == Page.ARMOR) scroll=Mth.clamp(scroll-(int)Math.signum(delta)*20,0,maxScroll);
         return true;
     }
     public boolean keyPressed(int key,int scan,int mods) {

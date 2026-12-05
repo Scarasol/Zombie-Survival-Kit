@@ -1,5 +1,6 @@
 package com.scarasol.zombiekit.client.screen;
 
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.gui.GuiGraphics;
@@ -84,21 +85,21 @@ public class WheelMenuRender {
     }
 
     private static void set1f(ShaderInstance shader, String name, float v) {
-        var u = shader.getUniform(name);
+        Uniform u = shader.getUniform(name);
         if (u != null) {
             u.set(v);
         }
     }
 
     private static void setVec2(ShaderInstance shader, String name, float x, float y) {
-        var u = shader.getUniform(name);
+        Uniform u = shader.getUniform(name);
         if (u != null) {
             u.set(x, y);
         }
     }
 
     private static void setVec4(ShaderInstance shader, String name, float x, float y, float z, float w) {
-        var u = shader.getUniform(name);
+        Uniform u = shader.getUniform(name);
         if (u != null) {
             u.set(x, y, z, w);
         }

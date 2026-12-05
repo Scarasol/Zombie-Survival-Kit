@@ -1,6 +1,7 @@
 package com.scarasol.zombiekit.item.armor.attachment;
 
 import com.scarasol.zombiekit.item.api.ArmorAttachment;
+import com.scarasol.zombiekit.inventory.FittingExchange;
 import com.scarasol.zombiekit.item.api.ArmorAttachmentHost;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -98,29 +99,6 @@ public class ArmorLoadout {
         ItemStack host = player.getItemBySlot(path.root).copy();
         write(host, path.slots, input.copyWithCount(1));
         if (!valid(slots(player, path.root, host))) return false;
-        int destination = -1;
-        if (!target.stack.isEmpty()) {
-            for (int i = 0; i < inventory.items.size(); i++) {
-                ItemStack existing = inventory.items.get(i);
-                int count = existing.getCount() - (i == source ? 1 : 0);
-                if (count == 0 || (ItemStack.isSameItemSameTags(existing, target.stack) && count < existing.getMaxStackSize())) {
-                    destination = i;
-                    break;
-                }
-            }
-            if (destination < 0) return false;
-        }
-        if (commit) {
-            if (source >= 0) inventory.removeItem(source, 1);
-            if (destination >= 0) {
-                ItemStack existing = inventory.items.get(destination);
-                if (existing.isEmpty()) inventory.setItem(destination, target.stack);
-                else existing.grow(1);
-            }
-            player.setItemSlot(path.root, host);
-            inventory.setChanged();
-            player.inventoryMenu.broadcastChanges();
-        }
-        return true;
+        return FittingExchange.finish(player, path.root, host, target.stack, source, commit);
     }
 }

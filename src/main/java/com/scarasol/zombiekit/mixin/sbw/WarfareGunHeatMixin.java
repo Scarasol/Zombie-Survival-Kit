@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 import software.bernie.geckolib.util.RenderUtils;
@@ -37,15 +38,15 @@ public abstract class WarfareGunHeatMixin extends GeoItemRenderer<GunGeoItem> {
                                     RenderType type, VertexConsumer buffer, float tick, int light, int overlay,
                                     float red, float green, float blue, float alpha, CallbackInfo ci) {
         if (!ThermalShader.drawingGun(renderPerspective) || currentItemStack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST)) return;
-        var data = GunData.from(currentItemStack);
+        GunData data = GunData.from(currentItemStack);
         float barrel = Mth.clamp((float) (data.heat.get() / 100), 0, 1);
         float flash = Mth.clamp(data.shootAnimationTimer.get() / 3f, 0, 1);
-        var signature = GunHeatMapping.get(BuiltInRegistries.ITEM.getKey(gun)).bind(currentItemStack, ThermalShader.gunHolder(),
+        GunHeatMapping.Signature signature = GunHeatMapping.get(BuiltInRegistries.ITEM.getKey(gun)).bind(currentItemStack, ThermalShader.gunHolder(),
                 renderPerspective, barrel, flash, name -> model.getBone(name).isPresent());
         if (!signature.hot()) return;
         ThermalShader.drawGun(renderPerspective, source -> {
-            var out = source.getBuffer(ThermalEntityMaterial.gun(getTextureLocation(gun), renderPerspective.firstPerson()));
-            for (var root : model.topLevelBones()) zombiekit$drawBone(root, pose, out, signature, signature.whole());
+            VertexConsumer out = source.getBuffer(ThermalEntityMaterial.gun(getTextureLocation(gun), renderPerspective.firstPerson()));
+            for (GeoBone root : model.topLevelBones()) zombiekit$drawBone(root, pose, out, signature, signature.whole());
         });
     }
 
@@ -57,14 +58,14 @@ public abstract class WarfareGunHeatMixin extends GeoItemRenderer<GunGeoItem> {
         RenderUtils.prepMatrixForBone(pose, bone);
         float heat = signature.heat(bone.getName(), parent);
         if (heat > 0) {
-            for (var cube : bone.getCubes()) {
+            for (GeoCube cube : bone.getCubes()) {
                 pose.pushPose();
                 renderCube(pose, cube, out, 15728880, 0, 1, 1, 1, heat);
                 pose.popPose();
             }
         }
         if (!bone.isHidingChildren())
-            for (var child : bone.getChildBones()) zombiekit$drawBone(child, pose, out, signature, heat);
+            for (GeoBone child : bone.getChildBones()) zombiekit$drawBone(child, pose, out, signature, heat);
         pose.popPose();
     }
 }

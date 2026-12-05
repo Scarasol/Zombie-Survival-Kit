@@ -20,7 +20,7 @@ public class TaczParticleHeatMixin {
     @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private static VertexConsumer zombiekit$capture(VertexConsumer original, @Coerce Object emitter,
                                                   @Local ResourceLocation texture, @Share("flash") LocalBooleanRef flash) {
-        var out = TaczFlashParticles.capture(emitter, texture, original);
+        VertexConsumer out = TaczFlashParticles.capture(emitter, texture, original);
         flash.set(out != original);
         return out;
     }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["XRX", "CRC", "S S"],
+  "key": {
+    "X": { "item": "zombiekit:special_steel_sheet" },
+    "R": { "item": "zombiekit:rubber" },
+    "C": { "item": "zombiekit:cloth" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "item": "zombiekit:riot_arm_guard" }
+}

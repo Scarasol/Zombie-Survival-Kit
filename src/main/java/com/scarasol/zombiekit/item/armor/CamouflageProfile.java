@@ -6,29 +6,32 @@ import com.scarasol.zombiekit.item.api.ArmorEffect;
 import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout;
 import com.scarasol.zombiekit.item.armor.attachment.GhillieCape;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public record CamouflageProfile(double score, boolean smearedCape) {
     public static CamouflageProfile read(Player player) {
-        var head = Camouflage.of(player.getItemBySlot(EquipmentSlot.HEAD));
-        var chest = Camouflage.of(player.getItemBySlot(EquipmentSlot.CHEST));
-        var legs = Camouflage.of(player.getItemBySlot(EquipmentSlot.LEGS));
-        var feet = Camouflage.of(player.getItemBySlot(EquipmentSlot.FEET));
-        var terrain = Terrain.read(player, head, chest, legs, feet);
+        Camouflage head = Camouflage.of(player.getItemBySlot(EquipmentSlot.HEAD));
+        Camouflage chest = Camouflage.of(player.getItemBySlot(EquipmentSlot.CHEST));
+        Camouflage legs = Camouflage.of(player.getItemBySlot(EquipmentSlot.LEGS));
+        Camouflage feet = Camouflage.of(player.getItemBySlot(EquipmentSlot.FEET));
+        Terrain terrain = Terrain.read(player, head, chest, legs, feet);
         double pattern = (2 * terrain.score(head) + 4 * terrain.score(chest)
                 + 3 * terrain.score(legs) + terrain.score(feet)) / 10.0;
         int attachments = 0;
         boolean hasSource = pattern > 0;
         boolean smearedCape = false;
         if (ArmorLoadout.hasAttachments(player)) {
-            for (var entry : ArmorLoadout.slots(player)) {
+            for (ArmorLoadout.Entry entry : ArmorLoadout.slots(player)) {
                 if (!(entry.stack().getItem() instanceof ArmorAttachment part)) continue;
-                for (var effect : part.getEffects(entry.stack())) {
+                for (ArmorEffect effect : part.getEffects(entry.stack())) {
                     if (effect instanceof ArmorEffect.Camouflage camouflage) {
                         int contribution = camouflage.camouflageScore(entry.stack());
                         attachments += contribution;
@@ -47,7 +50,7 @@ public record CamouflageProfile(double score, boolean smearedCape) {
     private record Terrain(boolean desert, boolean forest, boolean snow, int light) {
         static Terrain read(Player player, Camouflage... colors) {
             boolean desert = false, forest = false, snow = false, black = false;
-            for (var color : colors) {
+            for (Camouflage color : colors) {
                 desert |= color == Camouflage.DESERT;
                 forest |= color == Camouflage.FOREST;
                 snow |= color == Camouflage.SNOW;
@@ -58,7 +61,7 @@ public record CamouflageProfile(double score, boolean smearedCape) {
             int light = black ? level.getMaxLocalRawBrightness(BlockPos.containing(
                     player.getX(), player.getEyeY(), player.getZ())) : 0;
             if (!desert && !forest && !snow) return new Terrain(false, false, false, light);
-            var biome = level.getBiome(pos);
+            Holder<Biome> biome = level.getBiome(pos);
             desert &= biome.is(ZombieKitTags.DESERT) || biome.is(ZombieKitTags.DESERT_CAVE);
             forest &= biome.is(ZombieKitTags.FOREST) || biome.is(ZombieKitTags.FOREST_CAVE);
             snow &= biome.is(ZombieKitTags.SNOW) || biome.is(ZombieKitTags.SNOW_CAVE);
@@ -68,8 +71,8 @@ public record CamouflageProfile(double score, boolean smearedCape) {
             for (int x = -1; x <= 1; x++) {
                 for (int z = -1; z <= 1; z++) {
                     BlockPos sample = pos.offset(x, 0, z);
-                    var ground = level.getBlockState(sample.below());
-                    var surface = level.getBlockState(sample);
+                    BlockState ground = level.getBlockState(sample.below());
+                    BlockState surface = level.getBlockState(sample);
                     if (desert && (ground.is(BlockTags.SAND) || ground.is(BlockTags.TERRACOTTA)
                             || ground.is(Blocks.SANDSTONE) || ground.is(Blocks.RED_SANDSTONE))) sand++;
                     if (forest && (ground.is(BlockTags.DIRT) || ground.is(BlockTags.LEAVES)

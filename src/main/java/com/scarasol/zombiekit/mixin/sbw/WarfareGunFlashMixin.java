@@ -27,9 +27,9 @@ public class WarfareGunFlashMixin {
             at = @At(value = "FIELD", target = "Lcom/atsuishio/superbwarfare/client/renderer/ModRenderTypes;MUZZLE_FLASH_TYPE:Ljava/util/function/Function;"))
     private static void zombiekit$drawFlash(String name, PoseStack pose, ItemStack stack, GeoBone bone, MultiBufferSource buffers,
                                             int light, double x, double y, double z, double size, CallbackInfo ci) {
-        var context = ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+        ItemDisplayContext context = ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
         if (!ThermalShader.drawingGun(context) || stack.is(ZombieKitTags.THERMAL_ITEM_BLACKLIST)) return;
-        var signature = GunHeatMapping.get(BuiltInRegistries.ITEM.getKey(stack.getItem()))
+        GunHeatMapping.Signature signature = GunHeatMapping.get(BuiltInRegistries.ITEM.getKey(stack.getItem()))
                 .bind(stack, ThermalShader.gunHolder(), context, 0, 1, name::equals);
         float heat = signature.heat(name, signature.flash());
         if (heat > 0) ThermalShader.drawGun(context, source -> GunFlash.draw(pose, source, heat, true, ZOMBIEKIT_FLARE, 1, true));

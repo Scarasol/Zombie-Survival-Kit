@@ -4,6 +4,7 @@ import com.atsuishio.superbwarfare.client.renderer.CustomGunRenderer;
 import com.atsuishio.superbwarfare.item.gun.GunGeoItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +27,7 @@ final class WarfareGunHeat {
 
     static boolean thirdPerson(ItemStack stack, ItemDisplayContext context, PoseStack pose) {
         if (!(stack.getItem() instanceof GunGeoItem)) return false;
-        var renderer = IClientItemExtensions.of(stack).getCustomRenderer();
+        BlockEntityWithoutLevelRenderer renderer = IClientItemExtensions.of(stack).getCustomRenderer();
         if (!(renderer instanceof CustomGunRenderer<?>)) return false;
         renderer.renderByItem(stack, context, pose, DISCARD_MODEL, 15728880, 0);
         return true;

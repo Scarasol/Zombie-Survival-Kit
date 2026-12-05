@@ -12,12 +12,15 @@ import com.scarasol.sona.init.SonaMobEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -31,37 +34,37 @@ import java.util.UUID;
 public class DetectionWarningTests {
     @GameTest(template = "shelter/touring_car")
     public static void camouflageAffectsAcquisitionAndWarning(GameTestHelper test) {
-        var level = test.getLevel();
-        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "DetectionTest"));
-        var structure = test.absolutePos(BlockPos.ZERO);
-        var origin = new BlockPos((structure.getX() & ~15) + 3, 160, (structure.getZ() & ~15) + 8);
+        ServerLevel level = test.getLevel();
+        FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "DetectionTest"));
+        BlockPos structure = test.absolutePos(BlockPos.ZERO);
+        BlockPos origin = new BlockPos((structure.getX() & ~15) + 3, 160, (structure.getZ() & ~15) + 8);
         player.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-        var zombie = EntityType.ZOMBIE.create(level);
+        Zombie zombie = EntityType.ZOMBIE.create(level);
         test.assertTrue(zombie != null, "Zombie could not be created");
         zombie.setPos(player.getX() + 9.5, player.getY(), player.getZ());
         zombie.setNoAi(true);
         test.assertTrue(level.addFreshEntity(zombie), "Zombie could not be added to the test level");
 
-        var helmet = ZombieKitItems.STANDARD_TACTICAL_HELMET.get().getDefaultInstance();
-        var chest = ZombieKitItems.STANDARD_TACTICAL_CHESTPLATE.get().getDefaultInstance();
-        var legs = ZombieKitItems.STANDARD_TACTICAL_LEGGINGS.get().getDefaultInstance();
-        var feet = ZombieKitItems.STANDARD_TACTICAL_BOOTS.get().getDefaultInstance();
-        for (var stack : List.of(helmet, chest, legs, feet)) Camouflage.UNIVERSAL.apply(stack);
+        ItemStack helmet = ZombieKitItems.STANDARD_TACTICAL_HELMET.get().getDefaultInstance();
+        ItemStack chest = ZombieKitItems.STANDARD_TACTICAL_CHESTPLATE.get().getDefaultInstance();
+        ItemStack legs = ZombieKitItems.STANDARD_TACTICAL_LEGGINGS.get().getDefaultInstance();
+        ItemStack feet = ZombieKitItems.STANDARD_TACTICAL_BOOTS.get().getDefaultInstance();
+        for (ItemStack stack : List.of(helmet, chest, legs, feet)) Camouflage.UNIVERSAL.apply(stack);
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
         player.setItemSlot(EquipmentSlot.CHEST, chest);
         player.setItemSlot(EquipmentSlot.LEGS, legs);
         player.setItemSlot(EquipmentSlot.FEET, feet);
         test.assertTrue(CamouflageProfile.read(player).score() == 28, "Expected 28 points for a universal suit");
 
-        var conditions = TargetingConditions.forCombat().range(16);
+        TargetingConditions conditions = TargetingConditions.forCombat().range(16);
         zombie.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(16);
-        var range = CamouflageScore.camouflageRange(zombie, player);
+        double range = CamouflageScore.camouflageRange(zombie, player);
         test.assertTrue(range == 8 && !conditions.test(zombie, player), "Universal camouflage should halve acquisition range");
         player.addEffect(new MobEffectInstance(SonaMobEffects.CAMOUFLAGE.get(), 100, 1));
         test.assertTrue(CamouflageScore.getEffectiveScore(player) == 56, "The stronger potion score should take precedence");
         player.removeEffect(SonaMobEffects.CAMOUFLAGE.get());
         test.assertTrue(player.hasLineOfSight(zombie) && zombie.hasLineOfSight(player), "Expected an unobstructed test lane");
-        var markers = DetectionWarning.collect(player, mob -> mob == zombie, mob -> range);
+        List<DetectionWarning.Marker> markers = DetectionWarning.collect(player, mob -> mob == zombie, mob -> range);
         test.assertTrue(markers.size() == 1 && markers.get(0).state() > 0
                 && markers.get(0).state() < DetectionWarning.MAX_PROGRESS, "Expected a partially filled warning outside acquisition range");
 
@@ -74,7 +77,7 @@ public class DetectionWarningTests {
         test.assertTrue(DetectionWarning.collect(player, mob -> false, mob -> 0)
                 .equals(List.of(new DetectionWarning.Marker(zombie.getId(), DetectionWarning.LOCKED))),
                 "Actual target lock did not appear");
-        var wall = origin.east(3).above();
+        BlockPos wall = origin.east(3).above();
         level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
         test.assertTrue(DetectionWarning.collect(player, mob -> false, mob -> 0).isEmpty(), "Warning appeared through a wall");
         level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
@@ -83,7 +86,7 @@ public class DetectionWarningTests {
         ArmorLoadout.write(helmet, List.of(ArmorSlot.FRONT.slotId()), ZombieKitItems.RIOT_VISOR.get().getDefaultInstance());
         ArmorLoadout.write(chest, List.of(ArmorSlot.ARMS.slotId()), ZombieKitItems.RIOT_ARM_GUARD.get().getDefaultInstance());
         ArmorLoadout.write(legs, List.of(ArmorSlot.LEGS.slotId()), ZombieKitItems.RIOT_LEG_GUARD.get().getDefaultInstance());
-        var cape = ZombieKitItems.GHILLIE_CAPE.get().getDefaultInstance();
+        ItemStack cape = ZombieKitItems.GHILLIE_CAPE.get().getDefaultInstance();
         cape.getOrCreateTag().putBoolean("Smeared", true);
         ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), cape);
         test.assertTrue(CamouflageProfile.read(player).score() == 28, "Three riot pieces should cancel the cape's bonus");

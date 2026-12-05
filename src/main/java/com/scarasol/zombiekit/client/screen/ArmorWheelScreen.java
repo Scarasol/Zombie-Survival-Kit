@@ -11,8 +11,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** TUD 式空心轮盘，松键确认当前扇区。 */
 public class ArmorWheelScreen extends Screen {
@@ -25,31 +27,29 @@ public class ArmorWheelScreen extends Screen {
     }
     public boolean isPauseScreen() { return false; }
     public static void onWheelPress(Minecraft minecraft) {
-        var player = minecraft.player;
+        LocalPlayer player = minecraft.player;
         if (player == null) return;
         List<Choice> choices = new ArrayList<>();
-        for (var entry : ArmorLoadout.slots(player))
+        for (ArmorLoadout.Entry entry : ArmorLoadout.slots(player))
             if (entry.stack().getItem() instanceof ArmorAttachment part)
-                for (var effect : part.getEffects(entry.stack()))
+                for (ArmorEffect effect : part.getEffects(entry.stack()))
                     if (effect instanceof ArmorEffect.Action action && action.state(player,entry.stack()) != ArmorEffect.Action.State.HIDDEN)
                         choices.add(new Choice(entry,action));
         if (choices.size() == 1) {
-            Choice choice = choices.get(0);
-            if (choice.action.state(player, choice.entry.stack()) == ArmorEffect.Action.State.DISABLED) {
-                var hint = choice.action.text(choice.entry.stack()).orElseGet(() ->
-                        Component.translatable("armor.zombiekit.action_unavailable", choice.entry.stack().getHoverName()));
-                player.displayClientMessage(hint, true);
-            } else {
-                activate(player, choice);
-            }
+            activate(player, choices.get(0));
         } else if (ZombieKitKeyMappings.ARMOR_WHEEL.isDown()) {
             minecraft.setScreen(new ArmorWheelScreen(choices));
         }
     }
 
     private static void activate(LocalPlayer player, Choice choice) {
-        if (choice.action.state(player,choice.entry.stack()) == ArmorEffect.Action.State.ENABLED)
-            NetworkHandler.PACKET_HANDLER.sendToServer(ArmorAttachmentPacket.create(player,choice.entry.path(),-1,choice.action.id()));
+        ArmorLoadout.Entry entry = choice.entry;
+        ArmorEffect.Action action = choice.action;
+        switch (action.state(player, entry.stack())) {
+            case ENABLED -> NetworkHandler.PACKET_HANDLER.sendToServer(ArmorAttachmentPacket.create(player, entry.path(), -1, action.id()));
+            case DISABLED -> player.displayClientMessage(action.unavailableText(entry.stack()), true);
+            case HIDDEN -> { }
+        }
     }
     @Override
     public void render(GuiGraphics g,int mx,int my,float partial) {
@@ -63,11 +63,11 @@ public class ArmorWheelScreen extends Screen {
         selected=dist<inner || dist>outer ? -1 : (int)(((Math.atan2(my-cy,mx-cx)+Math.PI/2+tau)%tau)/step);
         WheelMenuRender.drawWheel(g,cx,cy,outer,inner,choices.size(),selected,0xc11a1a1a,0xafa4a39b,0x80eeeeee,0.6f,1.2f);
         for (int i=0;i<choices.size();i++) {
-            var c=choices.get(i);
+            Choice c=choices.get(i);
             double angle=(i+0.5)*step-Math.PI/2;
             int x=cx+(int)(Math.cos(angle)*(outer+inner)/2)-8;
             int y=cy+(int)(Math.sin(angle)*(outer+inner)/2)-8;
-            var icon=c.action.icon(c.entry.stack());
+            Optional<ResourceLocation> icon=c.action.icon(c.entry.stack());
             boolean disabled = c.action.state(minecraft.player,c.entry.stack()) == ArmorEffect.Action.State.DISABLED;
             if (disabled) {
                 g.flush();
@@ -79,7 +79,10 @@ public class ArmorWheelScreen extends Screen {
                 g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
                 drawUnavailableBadge(g, x + 12, y + 11);
             }
-            if (i==selected) c.action.text(c.entry.stack()).ifPresent(t->g.drawCenteredString(font,t,cx,cy+outer+4,0xffffffff));
+            if (i == selected) {
+                if (disabled) g.drawCenteredString(font, c.action.unavailableText(c.entry.stack()), cx, cy + outer + 4, 0xffffffff);
+                else c.action.text(c.entry.stack()).ifPresent(t -> g.drawCenteredString(font, t, cx, cy + outer + 4, 0xffffffff));
+            }
         }
     }
 

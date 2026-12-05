@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["XTX", "XNX", "R R"],
+  "key": {
+    "X": { "item": "zombiekit:special_steel_sheet" },
+    "T": { "item": "zombiekit:special_ceramics" },
+    "N": { "item": "minecraft:netherite_ingot" },
+    "R": { "item": "zombiekit:rubber" }
+  },
+  "result": { "item": "zombiekit:riot_leg_guard" }
+}
