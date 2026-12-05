@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["BTB", "TBT", "WLW"],
+  "key": {
+    "B": { "item": "minecraft:bamboo" },
+    "T": { "item": "minecraft:terracotta" },
+    "W": { "item": "zombiekit:iron_wire" },
+    "L": { "item": "minecraft:leather" }
+  },
+  "result": { "item": "zombiekit:woven_bamboo_plate" }
+}

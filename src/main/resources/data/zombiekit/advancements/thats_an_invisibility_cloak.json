@@ -23,7 +23,10 @@
             "items": [
               "zombiekit:snow_camouflage_dye",
               "zombiekit:desert_camouflage_dye",
-              "zombiekit:forest_camouflage_dye"
+              "zombiekit:forest_camouflage_dye",
+              "zombiekit:standard_dye",
+              "zombiekit:universal_camouflage_dye",
+              "zombiekit:black_dye"
             ]
           }
         ]

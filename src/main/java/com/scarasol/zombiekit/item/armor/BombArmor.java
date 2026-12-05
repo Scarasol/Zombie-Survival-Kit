@@ -2,8 +2,6 @@ package com.scarasol.zombiekit.item.armor;
 
 import com.google.common.collect.Maps;
 import com.scarasol.zombiekit.client.model.BombSuitModel;
-import com.scarasol.zombiekit.client.model.RiotSuitModel;
-import com.scarasol.zombiekit.client.model.TacticalSuitModel;
 import com.scarasol.zombiekit.init.ZombieKitModels;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;

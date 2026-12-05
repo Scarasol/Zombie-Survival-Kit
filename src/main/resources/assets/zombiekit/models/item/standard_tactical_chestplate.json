@@ -2,5 +2,43 @@
   "parent": "item/generated",
   "textures": {
     "layer0": "zombiekit:item/standard_tactical_chestplate"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "zombiekit:camouflage": 0.0
+      },
+      "model": "zombiekit:item/camouflage/standard_tactical_chestplate"
+    },
+    {
+      "predicate": {
+        "zombiekit:camouflage": 0.125
+      },
+      "model": "zombiekit:item/camouflage/desert_tactical_chestplate"
+    },
+    {
+      "predicate": {
+        "zombiekit:camouflage": 0.25
+      },
+      "model": "zombiekit:item/camouflage/forest_tactical_chestplate"
+    },
+    {
+      "predicate": {
+        "zombiekit:camouflage": 0.375
+      },
+      "model": "zombiekit:item/camouflage/snow_tactical_chestplate"
+    },
+    {
+      "predicate": {
+        "zombiekit:camouflage": 0.5
+      },
+      "model": "zombiekit:item/camouflage/universal_tactical_chestplate"
+    },
+    {
+      "predicate": {
+        "zombiekit:camouflage": 0.625
+      },
+      "model": "zombiekit:item/camouflage/black_tactical_chestplate"
+    }
+  ]
 }

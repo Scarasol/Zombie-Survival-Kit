@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["C C", "CLC", "CCC"],
+  "key": {
+    "C": { "item": "zombiekit:cloth" },
+    "L": { "item": "minecraft:leather" }
+  },
+  "result": { "item": "zombiekit:plate_carrier" }
+}

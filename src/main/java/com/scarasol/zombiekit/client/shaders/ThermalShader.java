@@ -8,6 +8,7 @@ import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.api.client.ThermalEntityRenderer;
 import com.scarasol.zombiekit.init.ZombieKitTags;
 import com.scarasol.zombiekit.item.armor.ExoArmor;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorDevices;
 import com.scarasol.zombiekit.mixin.EntityShadowAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -224,7 +225,8 @@ public final class ThermalShader {
 
     public static void beginMaterialPass() {
         Minecraft mc = Minecraft.getInstance();
-        boolean enabled = mc.player != null && ExoArmor.isVisionModeActive(mc.player, 3);
+        boolean enabled = mc.player != null && (ExoArmor.isVisionModeActive(mc.player, 3)
+                || ArmorDevices.usingOptic(mc.player, com.scarasol.zombiekit.init.ZombieKitItems.THERMAL_OPTIC.get()));
         if (exoActive != enabled) {
             exoActive = enabled;
             if (!active) reset();
@@ -478,9 +480,18 @@ public final class ThermalShader {
             return;
         }
         frameReady = false;
+        chain.heatPass.getEffect().safeGetUniform("HasHandDepth").set(hasHandDepth ? 1.0F : 0.0F);
+        chain.heatPass.getEffect().safeGetUniform("HasHeldHeat").set(handHeatDrawn ? 1.0F : 0.0F);
+        processFrame(partialTick, false);
+    }
+
+    public static void finishScope(float partialTick) {
+        processFrame(partialTick, true);
+    }
+
+    private static void processFrame(float partialTick, boolean scopeMonochrome) {
         try {
-            chain.heatPass.getEffect().safeGetUniform("HasHandDepth").set(hasHandDepth ? 1.0F : 0.0F);
-            chain.heatPass.getEffect().safeGetUniform("HasHeldHeat").set(handHeatDrawn ? 1.0F : 0.0F);
+            chain.heatPass.getEffect().safeGetUniform("ScopeMonochrome").set(scopeMonochrome ? 1 : 0);
             RenderSystem.disableBlend();
             chain.process(partialTick);
         } catch (Exception e) {

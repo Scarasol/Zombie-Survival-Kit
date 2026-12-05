@@ -1,11 +1,17 @@
 package com.scarasol.zombiekit.init;
 
 import com.google.common.collect.Maps;
+import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.client.model.*;
+import com.scarasol.zombiekit.item.armor.Camouflage;
+import com.scarasol.zombiekit.item.armor.TacticalArmor;
+import com.scarasol.zombiekit.item.armor.attachment.GhillieCape;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,6 +19,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,11 +38,23 @@ public class ZombieKitModels {
     ));
 
     @SubscribeEvent
+    public static void registerItemModelProperties(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            var camouflage = new ResourceLocation(ZombieKitMod.MODID, "camouflage");
+            for (var entry : ZombieKitItems.REGISTRY.getEntries()) {
+                if (entry.get() instanceof TacticalArmor armor) {
+                    ItemProperties.register(armor, camouflage, (stack, level, holder, seed) -> Camouflage.of(stack).ordinal() / 8f);
+                }
+            }
+            ItemProperties.register(ZombieKitItems.GHILLIE_CAPE.get(), new ResourceLocation(ZombieKitMod.MODID, "smeared"),
+                    (stack, level, holder, seed) -> GhillieCape.isSmeared(stack) ? 1 : 0);
+        });
+    }
+
+    @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(WrenchModel.LAYER_LOCATION, WrenchModel::createBodyLayer);
-        event.registerLayerDefinition(TacticalSuitModel.LAYER_LOCATION, TacticalSuitModel::createBodyLayer);
         event.registerLayerDefinition(BombSuitModel.LAYER_LOCATION, BombSuitModel::createBodyLayer);
-        event.registerLayerDefinition(RiotSuitModel.LAYER_LOCATION, RiotSuitModel::createBodyLayer);
         event.registerLayerDefinition(DroneModel.LAYER_LOCATION, DroneModel::createBodyLayer);
         event.registerLayerDefinition(ExoSuitModel.LAYER_LOCATION, ExoSuitModel::createBodyLayer);
         event.registerLayerDefinition(UVlampModel.LAYER_LOCATION, UVlampModel::createBodyLayer);

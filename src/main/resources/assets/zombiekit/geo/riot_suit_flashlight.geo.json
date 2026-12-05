@@ -1,0 +1,146 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.riot_suit_flashlight",
+        "texture_width": 128,
+        "texture_height": 128
+      },
+      "bones": [
+        {
+          "name": "Head",
+          "pivot": [
+            0,
+            24,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3.76375,
+                29.69612,
+                -2.83593
+              ],
+              "size": [
+                2.0,
+                3.001,
+                5.001
+              ],
+              "pivot": [
+                -14.73625,
+                21.15767,
+                -3.27566
+              ],
+              "rotation": [
+                -7.49294,
+                0.32621,
+                2.47864
+              ],
+              "uv": [
+                68,
+                51
+              ]
+            },
+            {
+              "origin": [
+                4.31375,
+                46.69662,
+                -3.58543
+              ],
+              "size": [
+                1.0,
+                1.0,
+                4.0
+              ],
+              "pivot": [
+                -14.18625,
+                38.15767,
+                -4.02566
+              ],
+              "rotation": [
+                -1.68956,
+                1.84293,
+                47.47282
+              ],
+              "uv": [
+                15,
+                11
+              ]
+            }
+          ]
+        },
+        {
+          "name": "mask",
+          "pivot": [
+            0.20138,
+            31.18273,
+            -1.40981
+          ],
+          "rotation": [
+            10,
+            0,
+            0
+          ],
+          "parent": "Head"
+        },
+        {
+          "name": "Body",
+          "pivot": [
+            0,
+            24,
+            0
+          ]
+        },
+        {
+          "name": "RightArm",
+          "pivot": [
+            -5,
+            22,
+            0
+          ]
+        },
+        {
+          "name": "LeftArm",
+          "pivot": [
+            5,
+            22,
+            0
+          ]
+        },
+        {
+          "name": "RightLeg",
+          "pivot": [
+            -1.9,
+            12,
+            0
+          ]
+        },
+        {
+          "name": "LeftLeg",
+          "pivot": [
+            1.9,
+            12,
+            0
+          ]
+        },
+        {
+          "name": "LeftShoes",
+          "pivot": [
+            1.9,
+            12,
+            0
+          ]
+        },
+        {
+          "name": "RightShoes",
+          "pivot": [
+            -1.9,
+            12,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

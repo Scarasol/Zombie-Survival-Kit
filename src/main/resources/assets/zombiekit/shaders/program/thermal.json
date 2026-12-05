@@ -22,6 +22,7 @@
         { "name": "HeldDepth" }
     ],
     "uniforms": [
+        { "name": "ScopeMonochrome", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "HasHeldHeat", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "HasParticleVeil", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Time", "type": "float", "count": 1, "values": [ 0.0 ] },

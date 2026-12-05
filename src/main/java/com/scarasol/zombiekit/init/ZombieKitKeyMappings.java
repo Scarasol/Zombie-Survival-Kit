@@ -5,6 +5,14 @@ import com.scarasol.zombiekit.network.KeyBindPacket;
 import com.scarasol.zombiekit.network.NetworkHandler;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import com.scarasol.zombiekit.client.screen.ArmorModificationScreen;
+import com.scarasol.zombiekit.client.screen.ArmorWheelScreen;
+import com.scarasol.zombiekit.client.screen.WheelMenuRender;
+import net.minecraft.client.renderer.ShaderInstance;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraft.resources.ResourceLocation;
+import java.io.IOException;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -14,6 +22,14 @@ import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, value = {Dist.CLIENT})
 public class ZombieKitKeyMappings {
+    public static final KeyMapping ARMOR_FITTING = new KeyMapping("key.zombiekit.armor_fitting", GLFW.GLFW_KEY_J, "key.categories.zombiekit");
+    public static final KeyMapping ARMOR_WHEEL = new KeyMapping("key.zombiekit.armor_wheel", GLFW.GLFW_KEY_H, "key.categories.zombiekit");
+
+    @SubscribeEvent
+    public static void registerShaders(RegisterShadersEvent event) throws IOException {
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation("zombiekit", "wheel_menu"),
+                DefaultVertexFormat.POSITION_TEX), shader -> WheelMenuRender.shader = shader);
+    }
     public static final KeyMapping EXO_SNEAK_MODE = new KeyMapping("key.zombiekit.exo_sneak_mode", GLFW.GLFW_KEY_C, "key.categories.zombiekit");
     public static final KeyMapping EXO_COMBAT_MODE = new KeyMapping("key.zombiekit.exo_combat_mode", GLFW.GLFW_KEY_V, "key.categories.zombiekit");
     public static final KeyMapping EXO_REACTIVE_ARMOR = new KeyMapping("key.zombiekit.exo_reactive_armor", GLFW.GLFW_KEY_X, "key.categories.zombiekit");
@@ -26,6 +42,8 @@ public class ZombieKitKeyMappings {
 
     @SubscribeEvent
     public static void registerKeyBindings(RegisterKeyMappingsEvent event) {
+        event.register(ARMOR_FITTING);
+        event.register(ARMOR_WHEEL);
         event.register(EXO_SNEAK_MODE);
         event.register(EXO_REACTIVE_ARMOR);
         event.register(EXO_COMBAT_MODE);
@@ -38,10 +56,26 @@ public class ZombieKitKeyMappings {
 
     @Mod.EventBusSubscriber({Dist.CLIENT})
     public static class KeyEventListener {
+        private static boolean wheelHeld;
+        @SubscribeEvent
+        public static void onOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
+            var screen = Minecraft.getInstance().screen;
+            if (screen instanceof ArmorModificationScreen || (screen instanceof ArmorWheelScreen &&
+                    event.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id())))
+                event.setCanceled(true);
+        }
         @SubscribeEvent
         public static void onKeyInput(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
+            if (!ARMOR_WHEEL.isDown()) wheelHeld = false;
             if (Minecraft.getInstance().screen == null) {
-                if (MODIFICATION_GUI.consumeClick())
+                if (ARMOR_FITTING.consumeClick())
+                    Minecraft.getInstance().setScreen(new ArmorModificationScreen());
+                else if (ARMOR_WHEEL.consumeClick()) {
+                    if (!wheelHeld) ArmorWheelScreen.onWheelPress(Minecraft.getInstance());
+                    wheelHeld = ARMOR_WHEEL.isDown();
+                    while (ARMOR_WHEEL.consumeClick()) { /* 丢弃本次长按的重复输入。 */ }
+                } else if (MODIFICATION_GUI.consumeClick())
                     NetworkHandler.PACKET_HANDLER.sendToServer(new KeyBindPacket(6));
                 else if (CHARGING_PARTS.consumeClick())
                     NetworkHandler.PACKET_HANDLER.sendToServer(new KeyBindPacket(7));

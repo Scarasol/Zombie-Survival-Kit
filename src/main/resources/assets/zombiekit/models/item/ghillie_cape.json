@@ -1,0 +1,14 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "zombiekit:item/ghillie_cape"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "zombiekit:smeared": 1
+      },
+      "model": "zombiekit:item/ghillie_cape_rotten"
+    }
+  ]
+}

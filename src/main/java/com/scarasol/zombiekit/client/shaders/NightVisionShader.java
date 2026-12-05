@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.item.armor.ExoArmor;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorDevices;
+import com.scarasol.zombiekit.init.ZombieKitItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;
@@ -37,7 +39,8 @@ public final class NightVisionShader {
     public static void render(float tick) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        if (!ExoArmor.isVisionModeActive(mc.player, 1) || ThermalShader.isActive()) {
+        boolean enabled = ExoArmor.isVisionModeActive(mc.player, 1) || ArmorDevices.usingOptic(mc.player, ZombieKitItems.NIGHT_OPTIC.get());
+        if (!enabled || ThermalShader.isActive()) {
             if (chain != null || failed) reset();
             return;
         }

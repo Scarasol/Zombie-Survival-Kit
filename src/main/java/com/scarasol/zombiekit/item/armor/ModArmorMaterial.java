@@ -25,20 +25,12 @@ public enum ModArmorMaterial implements StringRepresentable, ArmorMaterial {
         return Ingredient.of(ZombieKitItems.CLOTH.get());
     }),
     TACTICAL("tactical", 33, Util.make(new EnumMap<>(ArmorItem.Type.class), (map) -> {
-        map.put(ArmorItem.Type.BOOTS, 4);
-        map.put(ArmorItem.Type.LEGGINGS, 7);
-        map.put(ArmorItem.Type.CHESTPLATE, 7);
-        map.put(ArmorItem.Type.HELMET, 5);
-    }), 10, SoundEvents.ARMOR_EQUIP_DIAMOND, 2f, 0f, () -> {
+        map.put(ArmorItem.Type.BOOTS, 1);
+        map.put(ArmorItem.Type.LEGGINGS, 2);
+        map.put(ArmorItem.Type.CHESTPLATE, 3);
+        map.put(ArmorItem.Type.HELMET, 1);
+    }), 10, SoundEvents.ARMOR_EQUIP_DIAMOND, 0f, 0f, () -> {
         return Ingredient.of(ZombieKitItems.CLOTH.get());
-    }),
-    RIOT("riot", 35, Util.make(new EnumMap<>(ArmorItem.Type.class), (map) -> {
-        map.put(ArmorItem.Type.BOOTS, 4);
-        map.put(ArmorItem.Type.LEGGINGS, 7);
-        map.put(ArmorItem.Type.CHESTPLATE, 7);
-        map.put(ArmorItem.Type.HELMET, 5);
-    }), 10, SoundEvents.ARMOR_EQUIP_DIAMOND, 3f, 0.1f, () -> {
-        return Ingredient.of(ZombieKitItems.SPECIAL_STEEL_SHEET.get());
     }),
     BOMB("bomb", 40, Util.make(new EnumMap<>(ArmorItem.Type.class), (map) -> {
         map.put(ArmorItem.Type.BOOTS, 11);

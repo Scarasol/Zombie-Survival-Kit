@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "#forge:undead", "required": false },
+    { "id": "#c:undead", "required": false },
+    { "id": "#minecraft:undead", "required": false }
+  ]
+}

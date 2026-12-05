@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["PMP", "MPM", "PMP"],
+  "key": {
+    "P": { "item": "minecraft:paper" },
+    "M": { "item": "minecraft:packed_mud" }
+  },
+  "result": { "item": "zombiekit:paper_mache_plate" }
+}

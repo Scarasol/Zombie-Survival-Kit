@@ -5,6 +5,10 @@
   "refmap": "zombiekit.refmap.json",
   "plugin": "com.scarasol.zombiekit.mixin.plugin.MixinPlugin",
   "mixins": [
+    "ArmorHostBreakMixin",
+    "InventoryArmorWearMixin",
+    "tacz.TaczPlateImpactMixin",
+    "sbw.WarfarePlateImpactMixin",
     "AbstractArrowMixin",
     "EntityMixin",
     "LightEngineMixin",
@@ -14,6 +18,9 @@
     "ServerLevelMixin"
   ],
   "client": [
+    "LampTerrainMixin",
+    "embeddium.LampTerrainProgramMixin",
+    "WornAttachmentLayerMixin",
     "ClientHeatUpdateMixin",
     "EntityShadowAccessor",
     "ThermalEntityCaptureMixin",
@@ -24,6 +31,7 @@
     "ThermalSectionBuildMixin",
     "ThermalSectionPublishMixin",
     "tacz.TaczGunHeatMixin",
+    "tacz.TaczScopeLensMixin",
     "tacz.TaczLegacyFlashMixin",
     "tacz.TaczMuzzleEmitterMixin",
     "tacz.TaczParticleHeatMixin",
@@ -38,6 +46,7 @@
     "oculus.ThermalOculusHandMixin",
     "ThermalItemRendererMixin",
     "ThermalLightTextureMixin",
+    "LightTextureAccessor",
     "ThermalParticleEngineMixin",
     "ThermalParticleMixin"
   ],

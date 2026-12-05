@@ -1,79 +1,59 @@
 package com.scarasol.zombiekit.item.armor;
 
-import com.google.common.collect.Maps;
-import com.scarasol.zombiekit.client.model.RiotSuitModel;
-import com.scarasol.zombiekit.client.model.SkiingSuitModel;
-import com.scarasol.zombiekit.client.model.TacticalSuitModel;
-import com.scarasol.zombiekit.init.ZombieKitModels;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelPart;
+import com.scarasol.zombiekit.item.api.ArmorAttachmentHost;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout;
+import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.scarasol.sona.accessor.IGasMask;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorSlot;
+import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Consumer;
-
-public class TacticalArmor extends CamouflageArmor {
-
-
-    public final static Map<EquipmentSlot, HumanoidModel<LivingEntity>> ARMOR_MODEL = Maps.newHashMap();
-
-    public TacticalArmor(ArmorMaterial armorMaterial, Type equipmentSlot, Properties properties, int camouflage) {
-        super(armorMaterial, equipmentSlot, properties, camouflage);
+public class TacticalArmor extends CamouflageArmor implements ArmorAttachmentHost, IGasMask {
+    @Override
+    public net.minecraft.network.chat.Component getName(ItemStack stack) {
+        var color = Camouflage.of(stack);
+        if (color == Camouflage.STANDARD) return super.getName(stack);
+        return net.minecraft.network.chat.Component.translatable("armor.zombiekit.painted_piece", color.label(),
+                net.minecraft.network.chat.Component.translatable("armor.zombiekit.piece." + getEquipmentSlot().getName()));
     }
 
     @Override
-    public String getArmorTexture(ItemStack itemStack, Entity entity, EquipmentSlot slot, String type) {
-        switch (getCamouflage()){
-            case 1 -> {
-                return "zombiekit:textures/entities/tactical_suit_desert.png";
-            }
-            case 2 -> {
-                return "zombiekit:textures/entities/tactical_suit_forest.png";
-            }
-            case 3 -> {
-                return "zombiekit:textures/entities/tactical_suit_snow.png";
-            }
-            default -> {
-                return "zombiekit:textures/entities/tactical_suit_standard.png";
-            }
-        }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public HumanoidModel getArmorModel(){
-        if (ARMOR_MODEL.isEmpty()) {
-            for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
-                if (equipmentSlot.isArmor()) {
-                    ARMOR_MODEL.put(equipmentSlot, ZombieKitModels.getDefaultArmorModel(equipmentSlot, new TacticalSuitModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(TacticalSuitModel.LAYER_LOCATION))));
-                }
-            }
-        }
-        return ARMOR_MODEL.get(getEquipmentSlot());
+    public boolean isGasMask(LivingEntity wearer, ItemStack stack) {
+        return getEquipmentSlot() == EquipmentSlot.HEAD && ArmorLoadout.child(stack, ArmorSlot.MASK.slotId()).is(ZombieKitItems.HALF_RESPIRATOR.get());
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
-            @Override
-            @OnlyIn(Dist.CLIENT)
-            public HumanoidModel getHumanoidArmorModel(LivingEntity living, ItemStack stack, EquipmentSlot slot, HumanoidModel defaultModel) {
-                HumanoidModel armorModel = TacticalArmor.this.getArmorModel();
-                armorModel.crouching = living.isShiftKeyDown();
-                armorModel.riding = defaultModel.riding;
-                armorModel.young = living.isBaby();
-                return armorModel;
-            }
-        });
+    public boolean canEquip(ItemStack stack, EquipmentSlot slot, Entity entity) {
+        return super.canEquip(stack,slot,entity) && (!(entity instanceof LivingEntity wearer)
+                || ArmorLoadout.canWear(wearer,slot,stack));
     }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        return canEquip(stack,getEquipmentSlot(),player) ? super.use(level,player,hand) : InteractionResultHolder.fail(stack);
+    }
+
+    public List<ArmorSlot> getSlots(ItemStack host) {
+        return switch (getEquipmentSlot()) {
+            case HEAD -> List.of(ArmorSlot.FRONT, ArmorSlot.MASK, ArmorSlot.LAMP);
+            case CHEST -> List.of(ArmorSlot.VEST, ArmorSlot.ARMS);
+            case LEGS -> List.of(ArmorSlot.LEGS);
+            default -> List.of();
+        };
+    }
+
+
+    public TacticalArmor(ArmorMaterial armorMaterial, Type equipmentSlot, Properties properties) {
+        super(armorMaterial, equipmentSlot, properties);
+    }
+
 }

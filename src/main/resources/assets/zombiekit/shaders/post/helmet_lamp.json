@@ -1,0 +1,15 @@
+{
+  "targets": ["lit", "terrain", "material", "lighting"],
+  "passes": [{
+    "name": "zombiekit:helmet_lamp",
+    "intarget": "minecraft:main",
+    "outtarget": "lit",
+    "auxtargets": [
+      { "name": "WorldDepth", "id": "minecraft:main:depth" },
+      { "name": "TerrainDepth", "id": "terrain:depth" },
+      { "name": "TerrainBase", "id": "terrain" },
+      { "name": "Material", "id": "material" },
+      { "name": "LightUV", "id": "lighting" }
+    ]
+  }]
+}

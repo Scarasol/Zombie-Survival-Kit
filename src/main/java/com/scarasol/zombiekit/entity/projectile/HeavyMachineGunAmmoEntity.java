@@ -5,6 +5,7 @@ import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.init.ZombieKitDamageTypes;
 import com.scarasol.zombiekit.init.ZombieKitEntities;
 import com.scarasol.zombiekit.init.ZombieKitSounds;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorImpact;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -84,13 +85,15 @@ public class HeavyMachineGunAmmoEntity extends ModProjectile implements NoAttenu
         float armorIgnored = (float) (CommonConfig.HEAVY_MACHINE_GUN_DAMAGE.get() * CommonConfig.ARMOR_PIERCING_RATE.get());
         float hurt = CommonConfig.HEAVY_MACHINE_GUN_DAMAGE.get() - armorIgnored;
 
-        int invulnerableTime = entity.invulnerableTime;
-        if (CommonConfig.IGNORING_INVULNERABILITY.get())
-            entity.invulnerableTime = 0;
-        entity.hurt(ammo1, hurt);
-        if (invulnerableTime <= 10 || CommonConfig.IGNORING_INVULNERABILITY.get())
-            entity.invulnerableTime = 0;
-        entity.hurt(ammo2, armorIgnored);
+        ArmorImpact.resolve(entity, ammo1, ammo2, hurt, armorIgnored, () -> {
+            int invulnerableTime = entity.invulnerableTime;
+            if (CommonConfig.IGNORING_INVULNERABILITY.get())
+                entity.invulnerableTime = 0;
+            entity.hurt(ammo1, hurt);
+            if (invulnerableTime <= 10 || CommonConfig.IGNORING_INVULNERABILITY.get())
+                entity.invulnerableTime = 0;
+            entity.hurt(ammo2, armorIgnored);
+        });
         discard();
     }
 

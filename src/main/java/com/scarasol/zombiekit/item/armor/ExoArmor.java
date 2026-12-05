@@ -5,7 +5,6 @@ import com.google.common.collect.Maps;
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.zombiekit.client.model.BombSuitModel;
 import com.scarasol.zombiekit.client.model.ExoSuitModel;
-import com.scarasol.zombiekit.client.model.TacticalSuitModel;
 import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.init.ZombieKitModels;
 import com.scarasol.zombiekit.init.ZombieKitSounds;

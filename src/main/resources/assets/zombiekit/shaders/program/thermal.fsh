@@ -1,6 +1,7 @@
 #version 150
 
 uniform sampler2D DiffuseSampler;
+uniform int ScopeMonochrome;
 uniform sampler2D WorldDepth;
 uniform sampler2D SurfaceMask;
 uniform sampler2D HandDepth;
@@ -78,7 +79,13 @@ float skyGray(float detail) {
 }
 
 void main() {
-    float detail = luma(texture(DiffuseSampler, texCoord).rgb);
+    vec3 scene = texture(DiffuseSampler, texCoord).rgb;
+    if (ScopeMonochrome != 0) {
+        // The scene already has thermal luminance. Preserve the intensity of illuminated reticle pixels.
+        fragColor = vec4(vec3(max(scene.r, max(scene.g, scene.b))), 1.0);
+        return;
+    }
+    float detail = luma(scene);
     float handZ = texture(HandDepth, texCoord).r;
     bool foreground = HasHandDepth > 0.5 && handZ < 1.0;
     float ambientDetail = detail;

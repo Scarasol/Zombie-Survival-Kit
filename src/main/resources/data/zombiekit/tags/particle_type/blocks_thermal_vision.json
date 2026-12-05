@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "minecraft:explosion",
     "minecraft:large_smoke",
     {
       "id": "superbwarfare:custom_smoke",

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["RIR", "IRI", "RIR"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "R": { "item": "zombiekit:rubber" }
+  },
+  "result": { "item": "zombiekit:sheet_iron_plate" }
+}

@@ -1,0 +1,6 @@
+{
+  "values": [
+    { "id": "#tacz:bullets", "required": false },
+    { "id": "#superbwarfare:sbw_gun_fire_damage", "required": false }
+  ]
+}

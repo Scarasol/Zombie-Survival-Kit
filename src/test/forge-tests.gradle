@@ -1,0 +1,26 @@
+// gradlew runGameTestServer -I src/test/forge-tests.gradle
+// gradlew runClient -I src/test/forge-tests.gradle
+allprojects { project ->
+    plugins.withId('net.minecraftforge.gradle') {
+        if (gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'runGameTestServer' }) {
+            configurations.matching { it.name in ['runtimeClasspath', 'testRuntimeClasspath'] }.configureEach {
+                exclude group: 'curse.maven', module: 'oculus-581495'
+            }
+        }
+        if (project.hasProperty('vanillaTerrain')) {
+            configurations.matching { it.name in ['runtimeClasspath', 'testRuntimeClasspath'] }.configureEach {
+                exclude group: 'curse.maven', module: 'embeddium-908741'
+                exclude group: 'curse.maven', module: 'oculus-581495'
+            }
+        }
+        minecraft.runs.configureEach { run ->
+            if (run.name in ['gameTestServer', 'client']) {
+                run.mods.maybeCreate(project.mod_id).source(project.sourceSets.test)
+                if (run.name == 'client') run.property 'zk.armorSmoke', 'true'
+            }
+        }
+        tasks.matching { it.name in ['runGameTestServer', 'runClient'] }.configureEach {
+            dependsOn project.tasks.named('testClasses')
+        }
+    }
+}

@@ -2,16 +2,22 @@ package com.scarasol.zombiekit.init;
 
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.zombiekit.ZombieKitMod;
+import com.scarasol.zombiekit.config.ArmorAttachmentConfig;
 import com.scarasol.zombiekit.entity.projectile.MolotovCocktailEntity;
 import com.scarasol.zombiekit.entity.projectile.MortarShellEntity;
 import com.scarasol.zombiekit.item.*;
+import com.scarasol.zombiekit.item.api.ArmorEffect;
 import com.scarasol.zombiekit.item.armor.*;
+import com.scarasol.zombiekit.item.armor.attachment.*;
+import java.util.List;
+import java.util.Set;
 import com.scarasol.zombiekit.item.bonus.*;
 import com.scarasol.zombiekit.item.medical.*;
 import com.scarasol.zombiekit.item.projectile.*;
 import com.scarasol.zombiekit.item.weapon.*;
 import com.scarasol.zombiekit.item.weapon.parts.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -28,50 +34,45 @@ public class ZombieKitItems {
 
     public static final DeferredRegister<Item> REGISTRY = DeferredRegister.create(ForgeRegistries.ITEMS, ZombieKitMod.MODID);
 
+    public static final RegistryObject<Item> RIOT_VISOR = guard("riot_visor", ArmorSlot.FRONT, ArmorAttachmentConfig.RIOT_HEAD, Set.of(ArmorSlot.MASK.slotId()));
+    public static final RegistryObject<Item> HELMET_FLASHLIGHT = REGISTRY.register("helmet_flashlight", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.LAMP, List.of(), Set.of(), ArmorDevices.light()));
+    public static final RegistryObject<Item> RIOT_ARM_GUARD = guard("riot_arm_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.RIOT_ARMS);
+    public static final RegistryObject<Item> RIOT_LEG_GUARD = guard("riot_leg_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.RIOT_LEGS);
+    public static final RegistryObject<Item> HALF_RESPIRATOR = REGISTRY.register("half_respirator", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.MASK, List.of(), Set.of()));
+    public static final RegistryObject<Item> PLATE_CARRIER = REGISTRY.register("plate_carrier", () ->
+            new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.VEST, List.of(ArmorSlot.PLATE), Set.of(),
+                    (ArmorEffect.Camouflage) stack -> -4));
+    public static final RegistryObject<Item> PAPER_MACHE_PLATE = plate("paper_mache_plate", ArmorAttachmentConfig.PAPER_MACHE_PLATE);
+    public static final RegistryObject<Item> WOVEN_BAMBOO_PLATE = plate("woven_bamboo_plate", ArmorAttachmentConfig.WOVEN_BAMBOO_PLATE);
+    public static final RegistryObject<Item> SHEET_IRON_PLATE = plate("sheet_iron_plate", ArmorAttachmentConfig.SHEET_IRON_PLATE);
+    public static final RegistryObject<Item> SPECIAL_STEEL_PLATE = plate("special_steel_plate", ArmorAttachmentConfig.SPECIAL_STEEL_PLATE);
+    public static final RegistryObject<Item> CERAMIC_COMPOSITE_PLATE = plate("ceramic_composite_plate", ArmorAttachmentConfig.CERAMIC_COMPOSITE_PLATE);
+    public static final RegistryObject<Item> NIGHT_OPTIC = REGISTRY.register("night_optic", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.FRONT, List.of(), Set.of(), ArmorDevices.optic()));
+    public static final RegistryObject<Item> THERMAL_OPTIC = REGISTRY.register("thermal_optic", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.FRONT, List.of(), Set.of(), ArmorDevices.optic()));
+    public static final RegistryObject<Item> MAGAZINE_TORSO_GUARD = guard("magazine_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.MAGAZINE_TORSO);
+    public static final RegistryObject<Item> MAGAZINE_UPPER_GUARD = guard("magazine_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.MAGAZINE_ARMS);
+    public static final RegistryObject<Item> MAGAZINE_LOWER_GUARD = guard("magazine_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.MAGAZINE_LEGS);
+    public static final RegistryObject<Item> LEATHER_TORSO_GUARD = guard("leather_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.LEATHER_TORSO);
+    public static final RegistryObject<Item> LEATHER_UPPER_GUARD = guard("leather_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.LEATHER_ARMS);
+    public static final RegistryObject<Item> LEATHER_LOWER_GUARD = guard("leather_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.LEATHER_LEGS);
+    public static final RegistryObject<Item> SPORTS_FACEGUARD = guard("sports_faceguard", ArmorSlot.MASK, ArmorAttachmentConfig.SPORTS_HEAD);
+    public static final RegistryObject<Item> SPORTS_TORSO_GUARD = guard("sports_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.SPORTS_TORSO);
+    public static final RegistryObject<Item> SPORTS_UPPER_GUARD = guard("sports_upper_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.SPORTS_ARMS);
+    public static final RegistryObject<Item> SPORTS_LOWER_GUARD = guard("sports_lower_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.SPORTS_LEGS);
+    public static final RegistryObject<Item> RIOT_SUIT_TORSO_GUARD = guard("riot_suit_torso_guard", ArmorSlot.VEST, ArmorAttachmentConfig.RIOT_TORSO);
+    public static final RegistryObject<Item> CORRECTIONS_STAB_VEST = guard("corrections_stab_vest", ArmorSlot.VEST, ArmorAttachmentConfig.STAB_VEST_TORSO);
+    public static final RegistryObject<Item> GHILLIE_CAPE = attachment("ghillie_cape", ArmorSlot.VEST, new GhillieCape());
+
     public static final RegistryObject<Item> SKIING_HELMET = REGISTRY.register("skiing_helmet", () -> new SkiingArmor(ModArmorMaterial.SKIING, ArmorItem.Type.HELMET, new Item.Properties()));
     public static final RegistryObject<Item> SKIING_CHESTPLATE = REGISTRY.register("skiing_chestplate", () -> new SkiingArmor(ModArmorMaterial.SKIING, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
     public static final RegistryObject<Item> SKIING_LEGGINGS = REGISTRY.register("skiing_leggings", () -> new SkiingArmor(ModArmorMaterial.SKIING, ArmorItem.Type.LEGGINGS, new Item.Properties()));
     public static final RegistryObject<Item> SKIING_BOOTS = REGISTRY.register("skiing_boots", () -> new SkiingArmor(ModArmorMaterial.SKIING, ArmorItem.Type.BOOTS, new Item.Properties()));
 
-    public static final RegistryObject<Item> STANDARD_TACTICAL_HELMET = REGISTRY.register("standard_tactical_helmet", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.HELMET, new Item.Properties(), 0));
-    public static final RegistryObject<Item> STANDARD_TACTICAL_CHESTPLATE = REGISTRY.register("standard_tactical_chestplate", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 0));
-    public static final RegistryObject<Item> STANDARD_TACTICAL_LEGGINGS = REGISTRY.register("standard_tactical_leggings", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.LEGGINGS, new Item.Properties(), 0));
-    public static final RegistryObject<Item> STANDARD_TACTICAL_BOOTS = REGISTRY.register("standard_tactical_boots", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.BOOTS, new Item.Properties(), 0));
+    public static final RegistryObject<Item> STANDARD_TACTICAL_HELMET = REGISTRY.register("standard_tactical_helmet", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> STANDARD_TACTICAL_CHESTPLATE = REGISTRY.register("standard_tactical_chestplate", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> STANDARD_TACTICAL_LEGGINGS = REGISTRY.register("standard_tactical_leggings", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> STANDARD_TACTICAL_BOOTS = REGISTRY.register("standard_tactical_boots", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.BOOTS, new Item.Properties()));
 
-    public static final RegistryObject<Item> STANDARD_RIOT_HELMET = REGISTRY.register("standard_riot_helmet", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.HELMET, new Item.Properties(), 0));
-    public static final RegistryObject<Item> STANDARD_RIOT_CHESTPLATE = REGISTRY.register("standard_riot_chestplate", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 0));
-    public static final RegistryObject<Item> STANDARD_RIOT_LEGGINGS = REGISTRY.register("standard_riot_leggings", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.LEGGINGS, new Item.Properties(), 0));
-    public static final RegistryObject<Item> STANDARD_RIOT_BOOTS = REGISTRY.register("standard_riot_boots", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.BOOTS, new Item.Properties(), 0));
-
-    public static final RegistryObject<Item> DESERT_TACTICAL_HELMET = REGISTRY.register("desert_tactical_helmet", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.HELMET, new Item.Properties(), 1));
-    public static final RegistryObject<Item> DESERT_TACTICAL_CHESTPLATE = REGISTRY.register("desert_tactical_chestplate", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 1));
-    public static final RegistryObject<Item> DESERT_TACTICAL_LEGGINGS = REGISTRY.register("desert_tactical_leggings", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.LEGGINGS, new Item.Properties(), 1));
-    public static final RegistryObject<Item> DESERT_TACTICAL_BOOTS = REGISTRY.register("desert_tactical_boots", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.BOOTS, new Item.Properties(), 1));
-
-    public static final RegistryObject<Item> DESERT_RIOT_HELMET = REGISTRY.register("desert_riot_helmet", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.HELMET, new Item.Properties(), 1));
-    public static final RegistryObject<Item> DESERT_RIOT_CHESTPLATE = REGISTRY.register("desert_riot_chestplate", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 1));
-    public static final RegistryObject<Item> DESERT_RIOT_LEGGINGS = REGISTRY.register("desert_riot_leggings", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.LEGGINGS, new Item.Properties(), 1));
-    public static final RegistryObject<Item> DESERT_RIOT_BOOTS = REGISTRY.register("desert_riot_boots", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.BOOTS, new Item.Properties(), 1));
-
-    public static final RegistryObject<Item> FOREST_TACTICAL_HELMET = REGISTRY.register("forest_tactical_helmet", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.HELMET, new Item.Properties(), 2));
-    public static final RegistryObject<Item> FOREST_TACTICAL_CHESTPLATE = REGISTRY.register("forest_tactical_chestplate", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 2));
-    public static final RegistryObject<Item> FOREST_TACTICAL_LEGGINGS = REGISTRY.register("forest_tactical_leggings", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.LEGGINGS, new Item.Properties(), 2));
-    public static final RegistryObject<Item> FOREST_TACTICAL_BOOTS = REGISTRY.register("forest_tactical_boots", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.BOOTS, new Item.Properties(), 2));
-
-    public static final RegistryObject<Item> FOREST_RIOT_HELMET = REGISTRY.register("forest_riot_helmet", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.HELMET, new Item.Properties(), 2));
-    public static final RegistryObject<Item> FOREST_RIOT_CHESTPLATE = REGISTRY.register("forest_riot_chestplate", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 2));
-    public static final RegistryObject<Item> FOREST_RIOT_LEGGINGS = REGISTRY.register("forest_riot_leggings", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.LEGGINGS, new Item.Properties(), 2));
-    public static final RegistryObject<Item> FOREST_RIOT_BOOTS = REGISTRY.register("forest_riot_boots", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.BOOTS, new Item.Properties(), 2));
-
-    public static final RegistryObject<Item> SNOW_TACTICAL_HELMET = REGISTRY.register("snow_tactical_helmet", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.HELMET, new Item.Properties(), 3));
-    public static final RegistryObject<Item> SNOW_TACTICAL_CHESTPLATE = REGISTRY.register("snow_tactical_chestplate", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 3));
-    public static final RegistryObject<Item> SNOW_TACTICAL_LEGGINGS = REGISTRY.register("snow_tactical_leggings", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.LEGGINGS, new Item.Properties(), 3));
-    public static final RegistryObject<Item> SNOW_TACTICAL_BOOTS = REGISTRY.register("snow_tactical_boots", () -> new TacticalArmor(ModArmorMaterial.TACTICAL, ArmorItem.Type.BOOTS, new Item.Properties(), 3));
-
-    public static final RegistryObject<Item> SNOW_RIOT_HELMET = REGISTRY.register("snow_riot_helmet", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.HELMET, new Item.Properties(), 3));
-    public static final RegistryObject<Item> SNOW_RIOT_CHESTPLATE = REGISTRY.register("snow_riot_chestplate", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.CHESTPLATE, new Item.Properties(), 3));
-    public static final RegistryObject<Item> SNOW_RIOT_LEGGINGS = REGISTRY.register("snow_riot_leggings", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.LEGGINGS, new Item.Properties(), 3));
-    public static final RegistryObject<Item> SNOW_RIOT_BOOTS = REGISTRY.register("snow_riot_boots", () -> new RiotArmor(ModArmorMaterial.RIOT, ArmorItem.Type.BOOTS, new Item.Properties(), 3));
 
     public static final RegistryObject<Item> BOMB_HELMET = REGISTRY.register("bomb_helmet", () -> new BombArmor(ModArmorMaterial.BOMB, ArmorItem.Type.HELMET, new Item.Properties()));
     public static final RegistryObject<Item> BOMB_CHESTPLATE = REGISTRY.register("bomb_chestplate", () -> new BombArmor(ModArmorMaterial.BOMB, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
@@ -222,6 +223,9 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> DESERT_CAMOUFLAGE_DYE = REGISTRY.register("desert_camouflage_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> FOREST_CAMOUFLAGE_DYE = REGISTRY.register("forest_camouflage_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> SNOW_CAMOUFLAGE_DYE = REGISTRY.register("snow_camouflage_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> STANDARD_DYE = REGISTRY.register("standard_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> UNIVERSAL_CAMOUFLAGE_DYE = REGISTRY.register("universal_camouflage_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> BLACK_DYE = REGISTRY.register("black_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
 
     public static final RegistryObject<Item> LATEX = REGISTRY.register("latex", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RUBBER = REGISTRY.register("rubber", () -> new Item(new Item.Properties()));
@@ -251,7 +255,6 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> MORTAR_COMPONENTS = REGISTRY.register("mortar_components", () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<Item> BLUEPRINT1 = REGISTRY.register("blueprint_of_steel", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
-    public static final RegistryObject<Item> BLUEPRINT2 = REGISTRY.register("blueprint_of_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BLUEPRINT3 = REGISTRY.register("blueprint_of_riot", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BLUEPRINT4 = REGISTRY.register("blueprint_of_landmine", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BLUEPRINT5 = REGISTRY.register("blueprint_of_drone", () -> new Item(new Item.Properties().rarity(Rarity.EPIC)));
@@ -270,6 +273,25 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> SONA_BAKEMONO = REGISTRY.register("sona_bakemono", () -> new BonusItem(new Item.Properties().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> KONN_GARA = REGISTRY.register("konn_gara", () -> new KonnGara(15, ZombieKitSounds.konn_gara, new Item.Properties().rarity(Rarity.EPIC), 204 * 20));
 
+
+    private static RegistryObject<Item> attachment(String name, ArmorSlot slot, ArmorEffect... effects) {
+        return REGISTRY.register(name, () -> new AttachmentItem(new Item.Properties().stacksTo(1), slot, List.of(), Set.of(), effects));
+    }
+
+    private static RegistryObject<Item> guard(String name, ArmorSlot slot, ArmorAttachmentConfig.GuardPiece stats) {
+        return guard(name, slot, stats, Set.of());
+    }
+
+    private static RegistryObject<Item> plate(String name, ArmorAttachmentConfig.PlatePiece stats) {
+        return REGISTRY.register(name, () -> new AttachmentItem(new Item.Properties().durability(stats.durability()),
+                ArmorSlot.PLATE, List.of(), Set.of(), true, new ArmorPlate(stats),
+                (ArmorEffect.Camouflage) stack -> -4));
+    }
+
+    private static RegistryObject<Item> guard(String name, ArmorSlot slot, ArmorAttachmentConfig.GuardPiece stats, Set<ResourceLocation> locks) {
+        return REGISTRY.register(name, () -> new AttachmentItem(new Item.Properties().durability(stats.durability()),
+                slot, List.of(), locks, true, new ArmorGuard(stats)));
+    }
 
     private static RegistryObject<Item> block(RegistryObject<Block> block) {
         return REGISTRY.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));

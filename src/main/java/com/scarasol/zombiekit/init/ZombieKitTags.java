@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -19,9 +20,12 @@ public class ZombieKitTags {
     public static final TagKey<Block> THERMAL_BLOCK_BLACKLIST = TagKey.create(Registries.BLOCK, new ResourceLocation("zombiekit:thermal_blacklist"));
     public static final TagKey<Item> THERMAL_ITEM_BLACKLIST = TagKey.create(Registries.ITEM, new ResourceLocation("zombiekit:thermal_blacklist"));
     public static final TagKey<EntityType<?>> THERMAL_ENTITY_BLACKLIST = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("zombiekit:thermal_blacklist"));
+    public static final TagKey<DamageType> GUARDABLE_MELEE = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("zombiekit:guardable_melee"));
+    public static final TagKey<DamageType> PLATE_PROJECTILES = TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("zombiekit:plate_projectiles"));
 
     public static final TagKey<EntityType<?>> UV_RESISTANCE = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge:uv_resistance"));
     public static final TagKey<EntityType<?>> UV_NONRESISTANCE = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge:uv_nonresistance"));
+    public static final TagKey<EntityType<?>> UNDEAD = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("zombiekit:undead"));
     public static final TagKey<EntityType<?>> SURVIVORS = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge:survivors"));
     public static final TagKey<EntityType<?>> MACHINE_GUNNER = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge:machine_gunner"));
     public static final TagKey<EntityType<?>> ARTILLERY = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation("forge:artillery"));
