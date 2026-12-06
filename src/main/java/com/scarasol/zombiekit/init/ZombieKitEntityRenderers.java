@@ -32,6 +32,7 @@ public class ZombieKitEntityRenderers {
         event.registerEntityRenderer(ZombieKitEntities.MORTAR.get(), MortarRenderer::new);
         event.registerBlockEntityRenderer((BlockEntityType<MortarRackBlockEntity>)ZombieKitBlockEntities.MORTAR_RACK.get(), context -> new ZombieKitGeoBlockRenderer<>(new ZombieKitGeoBlockModel<>()));
         event.registerBlockEntityRenderer((BlockEntityType<GeneratorBlockEntity>)ZombieKitBlockEntities.GENERATOR.get(), context -> new ZombieKitGeoBlockRenderer<>(new ZombieKitGeoBlockModel<>()));
+        event.registerBlockEntityRenderer(ZombieKitBlockEntities.ELECTROLYZER.get(), context -> new ElectrolyzerRenderer());
         registerWornAttachmentRenderers();
     }
 

@@ -1,0 +1,9 @@
+{
+  "type": "zombiekit:electrolysis",
+  "ingredient": { "item": "zombiekit:saltpeter_soil" },
+  "input_count": 4,
+  "results": [
+    { "item": "zombiekit:saltpeter", "count": 12 }
+  ],
+  "processing_time": 100
+}

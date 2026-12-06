@@ -23,7 +23,7 @@
         },	
 		{
           "type": "tag",
-          "name": "forge:candles",
+          "name": "minecraft:candles",
 		  "expand": true,
           "functions": [
             {

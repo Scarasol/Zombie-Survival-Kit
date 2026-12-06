@@ -13,7 +13,7 @@
       "item": "minecraft:smooth_stone"
     },
     "4": {
-      "item": "minecraft:redstone"
+      "item": "zombiekit:circuit_board"
     },
     "5": {
       "item": "minecraft:copper_ingot"

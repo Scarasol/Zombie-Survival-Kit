@@ -16,6 +16,7 @@ public class ZombieKitScreens {
             MenuScreens.register(ZombieKitMenus.VACUUM_PACKAGING_MACHINE_GUI.get(), VacuumPackagingMachineScreen::new);
             MenuScreens.register(ZombieKitMenus.MORTAR_RACK_MENU.get(), MortarRackScreen::new);
             MenuScreens.register(ZombieKitMenus.GENERATOR_GUI.get(), GeneratorScreen::new);
+            MenuScreens.register(ZombieKitMenus.ELECTROLYZER_GUI.get(), ElectrolyzerScreen::new);
         });
     }
 

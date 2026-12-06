@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import com.scarasol.zombiekit.config.ArmorAttachmentConfig;
 import com.scarasol.zombiekit.event.ArmorAttachmentEvents;
 import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.scarasol.zombiekit.init.ZombieKitTabs;
 import com.scarasol.zombiekit.item.api.ArmorAttachment;
 import com.scarasol.zombiekit.item.api.ArmorEffect;
 import com.scarasol.zombiekit.item.armor.Camouflage;
@@ -41,6 +42,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -101,7 +103,8 @@ public class ArmorAttachmentTests {
                 ZombieKitItems.SPORTS_LOWER_GUARD, ZombieKitItems.RIOT_VISOR, ZombieKitItems.RIOT_SUIT_TORSO_GUARD,
                 ZombieKitItems.RIOT_ARM_GUARD, ZombieKitItems.RIOT_LEG_GUARD,
                 ZombieKitItems.GHILLIE_CAPE, ZombieKitItems.HALF_RESPIRATOR, ZombieKitItems.HELMET_FLASHLIGHT,
-                ZombieKitItems.NIGHT_OPTIC, ZombieKitItems.THERMAL_OPTIC);
+                ZombieKitItems.NIGHT_OPTIC, ZombieKitItems.THERMAL_OPTIC,
+                ZombieKitItems.PAPER_MACHE_PLATE, ZombieKitItems.CERAMIC_COMPOSITE_PLATE);
         ServerLevel level = test.getLevel();
         RecipeManager recipes = level.getRecipeManager();
         for (RegistryObject<Item> attachment : attachments) {
@@ -122,6 +125,28 @@ public class ArmorAttachmentTests {
             test.assertTrue(match.getId().equals(id) && result.is(attachment.get()) && result.getCount() == 1,
                     "Wrong crafting result for " + id + ": " + result);
         }
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void armorAttachmentsAppearInPartsTab(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        CreativeModeTab.ItemDisplayParameters parameters =
+                new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), true, level.registryAccess());
+        CreativeModeTab parts = ZombieKitTabs.TAB_ZOMBIEKIT_PARTS.get();
+        CreativeModeTab combat = ZombieKitTabs.TAB_ZOMBIEKIT_COMBAT.get();
+        parts.buildContents(parameters);
+        combat.buildContents(parameters);
+        for (RegistryObject<Item> entry : ZombieKitItems.REGISTRY.getEntries()) {
+            if (!(entry.get() instanceof ArmorAttachment)) continue;
+            ItemStack attachment = entry.get().getDefaultInstance();
+            test.assertTrue(parts.contains(attachment) && !combat.contains(attachment),
+                    entry.getId() + " should appear only in the parts tab");
+        }
+        test.assertTrue(parts.contains(ZombieKitItems.PRIMARY_LIGHT_WEIGHTED_GRIP.get().getDefaultInstance()),
+                "The parts tab should still contain weapon attachments");
+        test.assertTrue(combat.contains(ZombieKitItems.STANDARD_TACTICAL_HELMET.get().getDefaultInstance()),
+                "The combat tab should still contain armor");
         test.succeed();
     }
 

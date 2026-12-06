@@ -1,13 +1,12 @@
 package com.scarasol.zombiekit.item.armor.attachment;
 
 import com.scarasol.zombiekit.item.api.ArmorAttachment;
-import com.scarasol.zombiekit.inventory.FittingExchange;
 import com.scarasol.zombiekit.item.api.ArmorAttachmentHost;
+import com.scarasol.zombiekit.inventory.FittingExchange;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.*;
@@ -87,18 +86,16 @@ public class ArmorLoadout {
 
     /** source 为背包索引，-1 表示卸下。先模拟，再一次提交库存与宿主变更。 */
     public static boolean exchange(Player player, Path path, int source, boolean commit) {
-        if (player.isSpectator() || !player.isAlive()) return false;
-        Inventory inventory = player.getInventory();
-        if (source < -1 || source >= inventory.items.size()) return false;
-        List<Entry> entries = slots(player);
-        Entry target = entries.stream().filter(e -> e.path.equals(path)).findFirst().orElse(null);
-        if (target == null) return false;
-        ItemStack input = source < 0 ? ItemStack.EMPTY : inventory.items.get(source);
-        if (source >= 0 && (input.isEmpty() || !(input.getItem() instanceof ArmorAttachment) || !target.slot.accepts().test(input))) return false;
-        if (input.isEmpty() && target.stack.isEmpty()) return false;
-        ItemStack host = player.getItemBySlot(path.root).copy();
-        write(host, path.slots, input.copyWithCount(1));
-        if (!valid(slots(player, path.root, host))) return false;
-        return FittingExchange.finish(player, path.root, host, target.stack, source, commit);
+        return FittingExchange.exchange(player, path.root, source, commit, host -> {
+            List<Entry> entries = new ArrayList<>();
+            collect(entries, path.root, host, List.of());
+            Entry target = entries.stream().filter(entry -> entry.path.equals(path)).findFirst().orElse(null);
+            if (target == null) return null;
+            return new FittingExchange.Slot(target.stack, (updated, input) -> {
+                if (!input.isEmpty() && (!(input.getItem() instanceof ArmorAttachment) || !target.slot.accepts().test(input))) return false;
+                write(updated, path.slots, input.copyWithCount(1));
+                return valid(slots(player, path.root, updated));
+            });
+        });
     }
 }

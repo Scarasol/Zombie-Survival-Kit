@@ -1,0 +1,10 @@
+{
+  "type": "zombiekit:electrolysis",
+  "ingredient": { "item": "minecraft:dead_bush" },
+  "results": [
+    { "item": "minecraft:redstone", "count": 2 },
+    { "item": "minecraft:glowstone_dust" },
+    { "item": "minecraft:quartz" }
+  ],
+  "processing_time": 5
+}

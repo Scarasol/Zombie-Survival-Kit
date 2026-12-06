@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["CPC", "BVB", "SFS"],
+  "key": {
+    "C": { "item": "minecraft:copper_block" },
+    "P": { "item": "zombiekit:plastics" },
+    "B": { "item": "zombiekit:circuit_board" },
+    "V": { "item": "minecraft:cauldron" },
+    "S": { "item": "zombiekit:special_steel_sheet" },
+    "F": { "item": "minecraft:blast_furnace" }
+  },
+  "result": { "item": "zombiekit:electrolyzer" }
+}

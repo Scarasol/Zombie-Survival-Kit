@@ -1,0 +1,13 @@
+{
+  "parent": "builtin/entity",
+  "textures": { "particle": "minecraft:block/iron_block" },
+  "display": {
+    "thirdperson_righthand": { "rotation": [45, 35, 0], "translation": [0, 3, 0], "scale": [0.28, 0.28, 0.28] },
+    "thirdperson_lefthand": { "rotation": [45, 35, 0], "translation": [0, 3, 0], "scale": [0.28, 0.28, 0.28] },
+    "firstperson_righthand": { "rotation": [8, 150, 0], "translation": [0, 0, 0], "scale": [0.28, 0.28, 0.28] },
+    "firstperson_lefthand": { "rotation": [8, 150, 0], "translation": [0, 0, 0], "scale": [0.28, 0.28, 0.28] },
+    "ground": { "translation": [0, 2, 0], "scale": [0.25, 0.25, 0.25] },
+    "gui": { "rotation": [30, 155, 0], "translation": [0, -3, 0], "scale": [0.46, 0.46, 0.46] },
+    "fixed": { "scale": [0.45, 0.45, 0.45] }
+  }
+}

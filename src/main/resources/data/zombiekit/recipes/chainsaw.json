@@ -16,7 +16,7 @@
       "item": "minecraft:iron_nugget"
     },
     "3": {
-      "item": "minecraft:redstone"
+      "item": "zombiekit:circuit_board"
     },
     "4": {
       "item": "zombiekit:battery"

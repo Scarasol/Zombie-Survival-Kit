@@ -3,10 +3,10 @@ package com.scarasol.zombiekit.item.api;
 import com.scarasol.zombiekit.inventory.FittingExchange;
 import com.scarasol.zombiekit.item.weapon.parts.*;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public interface Parts {
 
@@ -48,21 +48,17 @@ public interface Parts {
         }
 
         public boolean exchange(Player player, int source, boolean commit) {
-            Inventory inventory = player.getInventory();
-            ItemStack host = player.getMainHandItem();
-            if (!(host.getItem() instanceof ModifiableWeapon weapon) || !unlocked(host) || player.isSpectator()
-                    || !player.isAlive() || source < -1 || source >= inventory.items.size() || source == inventory.selected) return false;
-            ItemStack previous = installed(host);
-            ItemStack updated = host.copy();
-            if (source == -1) {
-                if (previous.isEmpty()) return false;
-                updated.removeTagKey(tag);
-            } else {
-                ItemStack input = inventory.getItem(source);
-                if (!accepts(input) || !((Parts)input.getItem()).canUse(host)) return false;
-                weapon.setParts(updated, tag, net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(input.getItem()).toString());
-            }
-            return FittingExchange.finish(player, EquipmentSlot.MAINHAND, updated, previous, source, commit);
+            return FittingExchange.exchange(player, EquipmentSlot.MAINHAND, source, commit, host -> {
+                if (!(host.getItem() instanceof ModifiableWeapon weapon) || !unlocked(host)) return null;
+                return new FittingExchange.Slot(installed(host), (updated, input) -> {
+                    if (input.isEmpty()) updated.removeTagKey(tag);
+                    else {
+                        if (!accepts(input) || !((Parts) input.getItem()).canUse(host)) return false;
+                        weapon.setParts(updated, tag, ForgeRegistries.ITEMS.getKey(input.getItem()).toString());
+                    }
+                    return true;
+                });
+            });
         }
     }
 }

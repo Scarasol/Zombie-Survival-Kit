@@ -1,6 +1,7 @@
 package com.scarasol.zombiekit.init;
 
 import com.scarasol.zombiekit.ZombieKitMod;
+import com.scarasol.zombiekit.block.entity.ElectrolyzerBlockEntity;
 import com.scarasol.zombiekit.block.entity.InjectorBlockEntity;
 import com.scarasol.zombiekit.block.entity.MortarRackBlockEntity;
 import com.scarasol.zombiekit.block.entity.ShortwaveRadioBlockEntity;
@@ -24,6 +25,9 @@ public class ZombieKitBlockEntities {
     public static final RegistryObject<BlockEntityType<?>> CHARGER = register("charger", ZombieKitBlocks.CHARGER, ChargerBlockEntity::new);
     public static final RegistryObject<BlockEntityType<?>> ULTRA_WIDEBAND_RADAR = register("ultra_wideband_radar", ZombieKitBlocks.ULTRA_WIDEBAND_RADAR, UltraWidebandRadarBlockEntity::new);
     public static final RegistryObject<BlockEntityType<?>> GENERATOR = register("generator", ZombieKitBlocks.GENERATOR, GeneratorBlockEntity::new);
+    public static final RegistryObject<BlockEntityType<ElectrolyzerBlockEntity>> ELECTROLYZER =
+            REGISTRY.register("electrolyzer", () -> BlockEntityType.Builder.of(ElectrolyzerBlockEntity::new,
+                    ZombieKitBlocks.ELECTROLYZER.get()).build(null));
 
 
     private static RegistryObject<BlockEntityType<? extends BlockEntity>> register(String registryName, RegistryObject<Block> block, BlockEntityType.BlockEntitySupplier<?> supplier) {

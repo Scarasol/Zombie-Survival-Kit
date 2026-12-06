@@ -46,6 +46,10 @@ public class ZombieKitBlocks {
     public static final RegistryObject<Block> VACUUM_PACKAGING_MACHINE = REGISTRY.register("vacuum_packaging_machine", () -> new VacuumPackagingMachineBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(1f, 3.6f).noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
     public static final RegistryObject<Block> MORTAR_RACK = REGISTRY.register("mortar_rack", () -> new MortarRackBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(1f, 3.6f).noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
     public static final RegistryObject<Block> GENERATOR = REGISTRY.register("generator", () -> new GeneratorBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((bs, br, bp) -> false)));
+    public static final RegistryObject<Block> ELECTROLYZER = REGISTRY.register("electrolyzer",
+            () -> new ElectrolyzerBlock(BlockBehaviour.Properties.of().sound(SoundType.METAL)
+                    .strength(3.5f, 6f).requiresCorrectToolForDrops().noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
 
     @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientSideHandler {

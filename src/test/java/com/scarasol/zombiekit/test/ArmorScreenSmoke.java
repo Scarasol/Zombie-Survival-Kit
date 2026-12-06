@@ -126,8 +126,9 @@ public class ArmorScreenSmoke {
             net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(
                     mc.player.connection.enabledFeatures(), true, mc.player.level().registryAccess());
             if (items.size() != 26 || !items.stream().allMatch(item ->
-                    ZombieKitTabs.TAB_ZOMBIEKIT_COMBAT.get().contains(item.getDefaultInstance())))
-                throw new AssertionError("Expected all 26 armor attachments in the combat tab, registered " + items.size());
+                    ZombieKitTabs.TAB_ZOMBIEKIT_PARTS.get().contains(item.getDefaultInstance())
+                            && !ZombieKitTabs.TAB_ZOMBIEKIT_COMBAT.get().contains(item.getDefaultInstance())))
+                throw new AssertionError("Expected all 26 armor attachments in the parts tab only, registered " + items.size());
             SimpleContainer inventory = new SimpleContainer(27);
             int index = 0;
             for (Item item : items) inventory.setItem(index++, item.getDefaultInstance());

@@ -3,6 +3,7 @@ package com.scarasol.zombiekit.init;
 import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.item.Battery;
+import com.scarasol.zombiekit.item.api.ArmorAttachment;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -41,7 +42,7 @@ public class ZombieKitTabs {
                         ZombieKitItems.REGISTRY.getEntries().forEach(item -> {
                             if (item.get() == ZombieKitItems.PRIMARY_LIGHT_WEIGHTED_GRIP.get())
                                 flag.set(false);
-                            if (flag.get())
+                            if (flag.get() && !(item.get() instanceof ArmorAttachment))
                                 output.accept(item.get());
                         });
                     }).build());
@@ -79,7 +80,7 @@ public class ZombieKitTabs {
                                 flag.set(true);
                             if (item.get() == ZombieKitItems.BANDAGE.get())
                                 flag.set(false);
-                            if (flag.get())
+                            if (flag.get() || item.get() instanceof ArmorAttachment)
                                 output.accept(item.get());
                         });
                     }).build());

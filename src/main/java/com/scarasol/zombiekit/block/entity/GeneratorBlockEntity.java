@@ -182,6 +182,7 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
 
     private static boolean isWirelessDevice(@Nullable BlockEntity blockEntity) {
         return blockEntity instanceof ChargerBlockEntity
+                || blockEntity instanceof ElectrolyzerBlockEntity
                 || blockEntity instanceof VacuumPackagingMachineBlockEntity
                 || blockEntity instanceof UltraWidebandRadarBlockEntity
                 || blockEntity instanceof ShortwaveRadioBlockEntity;

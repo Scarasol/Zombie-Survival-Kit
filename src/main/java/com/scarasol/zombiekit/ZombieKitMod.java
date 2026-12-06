@@ -37,6 +37,8 @@ public class ZombieKitMod
         ZombieKitEntities.REGISTRY.register(bus);
         ZombieKitBlockEntities.REGISTRY.register(bus);
         ZombieKitMenus.REGISTRY.register(bus);
+        ZombieKitRecipes.TYPES.register(bus);
+        ZombieKitRecipes.SERIALIZERS.register(bus);
         ZombieKitTabs.REGISTRY.register(bus);
         MinecraftForge.EVENT_BUS.register(this);
         NetworkHandler.addNetworkMessage();

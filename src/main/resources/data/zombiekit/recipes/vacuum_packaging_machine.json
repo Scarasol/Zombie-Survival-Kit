@@ -3,7 +3,7 @@
   "pattern": [
     "343",
     "202",
-    "111"
+    "151"
   ],
   "key": {
     "0": {
@@ -20,6 +20,9 @@
     },
     "4": {
       "item": "zombiekit:plastics"
+    },
+    "5": {
+      "item": "zombiekit:circuit_board"
     }
   },
   "result": {

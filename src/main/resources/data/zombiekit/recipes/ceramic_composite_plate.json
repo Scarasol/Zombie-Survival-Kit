@@ -1,10 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["T T", "PNP", "C C"],
+  "pattern": ["T T", "PNA", "C C"],
   "key": {
     "T": { "item": "zombiekit:special_ceramics" },
     "N": { "item": "minecraft:netherite_ingot" },
     "P": { "item": "zombiekit:plastics" },
+    "A": { "item": "zombiekit:adhesive" },
     "C": { "item": "zombiekit:cloth" }
   },
   "result": { "item": "zombiekit:ceramic_composite_plate" }

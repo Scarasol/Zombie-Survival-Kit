@@ -164,10 +164,8 @@ dependencies {
         jarJar.ranged(it, "[0.3.6,)")
     }
 
-    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-//     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.20.0.105")
-    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:15.20.0.105")
+    // Optional JEI integration: compile against the API and load the full mod only in development.
+    compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.20.0.105")
     runtimeOnly fg.deobf("mezz.jei:jei-1.20.1-forge:15.20.0.105")
     compileOnly fg.deobf("vazkii.patchouli:Patchouli:1.20.1-84-FORGE:api")
     runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:1.20.1-84-FORGE")

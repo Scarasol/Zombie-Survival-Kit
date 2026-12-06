@@ -1,19 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "012",
+    " 1 ",
     "345",
     "678"
   ],
   "key": {
-    "0": {
-      "item": "minecraft:redstone"
-    },
     "1": {
       "item": "minecraft:prismarine_shard"
-    },
-    "2": {
-      "item": "minecraft:redstone"
     },
     "3": {
       "item": "zombiekit:plastics"
@@ -28,7 +22,7 @@
       "item": "minecraft:copper_ingot"
     },
     "7": {
-      "item": "zombiekit:plastics"
+      "item": "zombiekit:circuit_board"
     },
     "8": {
       "item": "minecraft:copper_ingot"

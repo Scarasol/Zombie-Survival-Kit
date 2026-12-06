@@ -217,6 +217,8 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> VACUUM_PACKAGING_MACHINE = block(ZombieKitBlocks.VACUUM_PACKAGING_MACHINE);
     public static final RegistryObject<Item> MORTAR_RACK = REGISTRY.register("mortar_rack", () -> new ZombieKitGeoBlockItem(ZombieKitBlocks.MORTAR_RACK.get(), new Item.Properties()));
     public static final RegistryObject<Item> GENERATOR = REGISTRY.register("generator", () -> new ZombieKitGeoBlockItem(ZombieKitBlocks.GENERATOR.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ELECTROLYZER = REGISTRY.register("electrolyzer",
+            () -> new ZombieKitGeoBlockItem(ZombieKitBlocks.ELECTROLYZER.get(), new Item.Properties()));
 
     public static final RegistryObject<Item> HEAVY_MACHINE_GUN_AMMO = REGISTRY.register("heavy_machine_gun_ammo", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> HEAVY_MACHINE_GUN_SUMMON = REGISTRY.register("heavy_machine_gun_summon", () -> new HeavyMachineGun(new Item.Properties().stacksTo(1)));
@@ -233,20 +235,24 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> UNIVERSAL_CAMOUFLAGE_DYE = REGISTRY.register("universal_camouflage_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
     public static final RegistryObject<Item> BLACK_DYE = REGISTRY.register("black_dye", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
 
-    public static final RegistryObject<Item> LATEX = REGISTRY.register("latex", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> LATEX = REGISTRY.register("latex",
+            () -> new Item(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE)));
+    public static final RegistryObject<Item> ADHESIVE = REGISTRY.register("adhesive", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RUBBER = REGISTRY.register("rubber", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> FIBRE = REGISTRY.register("fibre", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CLOTH = REGISTRY.register("cloth", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> QUARTZ_SAND = REGISTRY.register("quartz_sand", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SPECIAL_CERAMICS = REGISTRY.register("special_ceramics", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SPECIAL_STEEL_SHEET = REGISTRY.register("special_steel_sheet", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> CAMPHOR = REGISTRY.register("camphor", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> DEATH_BAT = REGISTRY.register("death_bat", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SALTPETER = REGISTRY.register("saltpeter", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CRUDE_NITRATE = REGISTRY.register("crude_nitrate", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> HYDROGEN_NITRATE = REGISTRY.register("hydrogen_nitrate", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> NITROCELLULOSE = REGISTRY.register("nitrocellulose", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> COAL_TAR = REGISTRY.register("coal_tar", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> WOOD_VINEGAR = REGISTRY.register("wood_vinegar",
+            () -> new Item(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE)));
     public static final RegistryObject<Item> PLASTICS = REGISTRY.register("plastics", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CIRCUIT_BOARD = REGISTRY.register("circuit_board", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> ALCOHOL = REGISTRY.register("alcohol", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> IRON_WIRE = REGISTRY.register("iron_wire", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SMOKELESS_GUNPOWDER = REGISTRY.register("smokeless_gunpowder", () -> new Item(new Item.Properties()));

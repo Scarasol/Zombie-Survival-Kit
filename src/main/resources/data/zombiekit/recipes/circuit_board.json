@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:copper_ingot" },
+    { "item": "minecraft:redstone" },
+    { "item": "zombiekit:plastics" },
+    { "item": "zombiekit:plastics" },
+    { "item": "zombiekit:hydrogen_nitrate" }
+  ],
+  "result": {
+    "item": "zombiekit:circuit_board",
+    "count": 2
+  }
+}

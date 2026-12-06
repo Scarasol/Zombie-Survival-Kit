@@ -11,17 +11,23 @@ import java.util.function.IntSupplier;
 public class DeviceEnergyStorage implements IEnergyStorage {
 
     private final IntSupplier capacity;
+    private final IntSupplier receiveRate;
     private final Runnable onChanged;
     private int energy;
 
     public DeviceEnergyStorage(IntSupplier capacity, Runnable onChanged) {
+        this(capacity, CommonConfig.DEVICE_TRANSFER::get, onChanged);
+    }
+
+    public DeviceEnergyStorage(IntSupplier capacity, IntSupplier receiveRate, Runnable onChanged) {
         this.capacity = capacity;
+        this.receiveRate = receiveRate;
         this.onChanged = onChanged;
     }
 
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        int received = Math.min(Math.min(Math.max(0, maxReceive), CommonConfig.DEVICE_TRANSFER.get()), getMaxEnergyStored() - getEnergyStored());
+        int received = Math.min(Math.min(Math.max(0, maxReceive), receiveRate.getAsInt()), getMaxEnergyStored() - getEnergyStored());
         if (!simulate && received > 0) {
             energy = getEnergyStored() + received;
             onChanged.run();

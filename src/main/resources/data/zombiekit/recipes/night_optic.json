@@ -1,10 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["A A", "PDP", "SES"],
+  "pattern": ["A A", "PBP", "SES"],
   "key": {
     "A": { "item": "minecraft:amethyst_shard" },
     "P": { "item": "zombiekit:plastics" },
-    "D": { "item": "minecraft:redstone" },
+    "B": { "item": "zombiekit:circuit_board" },
     "S": { "item": "minecraft:string" },
     "E": { "item": "zombiekit:battery" }
   },

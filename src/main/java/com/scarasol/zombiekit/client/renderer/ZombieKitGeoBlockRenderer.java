@@ -16,6 +16,6 @@ public class ZombieKitGeoBlockRenderer<T extends BlockEntity & GeoAnimatable> ex
 
     @Override
     public RenderType getRenderType(T animatable, ResourceLocation texture, MultiBufferSource bufferSource, float partialTick) {
-        return RenderType.entityTranslucent(getTextureLocation(animatable));
+        return RenderType.entityCutoutNoCull(texture);
     }
 }

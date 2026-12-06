@@ -14,4 +14,6 @@ public class ZombieKitMenus {
     public static final RegistryObject<MenuType<VacuumPackagingMachineMenu>> VACUUM_PACKAGING_MACHINE_GUI = REGISTRY.register("vacuum_packaging_machine_gui", () -> IForgeMenuType.create(VacuumPackagingMachineMenu::new));
     public static final RegistryObject<MenuType<MortarRackMenu>> MORTAR_RACK_MENU = REGISTRY.register("mortar_rack_gui", () -> IForgeMenuType.create(MortarRackMenu::new));
     public static final RegistryObject<MenuType<GeneratorMenu>> GENERATOR_GUI = REGISTRY.register("generator_gui", () -> IForgeMenuType.create(GeneratorMenu::new));
+    public static final RegistryObject<MenuType<ElectrolyzerMenu>> ELECTROLYZER_GUI =
+            REGISTRY.register("electrolyzer_gui", () -> IForgeMenuType.create(ElectrolyzerMenu::new));
 }

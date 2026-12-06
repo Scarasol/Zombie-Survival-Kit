@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "zombiekit:latex" },
+    { "item": "minecraft:wheat" },
+    { "item": "zombiekit:plastics" }
+  ],
+  "result": {
+    "item": "zombiekit:adhesive",
+    "count": 2
+  }
+}

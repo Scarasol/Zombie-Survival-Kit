@@ -1,8 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["AXA", "PEP", "XTX"],
+  "pattern": ["ABA", "PEP", "XTX"],
   "key": {
     "A": { "item": "minecraft:amethyst_shard" },
+    "B": { "item": "zombiekit:circuit_board" },
     "X": { "item": "zombiekit:special_steel_sheet" },
     "P": { "item": "zombiekit:plastics" },
     "E": { "item": "zombiekit:battery" },

@@ -5,6 +5,7 @@
     "zombiekit:ultra_wideband_radar",
     "zombiekit:shortwave_radio",
     "zombiekit:saltpeter_cauldron",
-    "zombiekit:generator"
+    "zombiekit:generator",
+    "zombiekit:electrolyzer"
   ]
 }

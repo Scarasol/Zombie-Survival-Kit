@@ -1,0 +1,12 @@
+allprojects { project ->
+    plugins.withId('net.minecraftforge.gradle') {
+        project.afterEvaluate {
+            def localSona = project.findProperty('localSona')
+            if (localSona == null) return
+            project.configurations.implementation.dependencies.removeAll {
+                it.group == 'curse.maven' && it.name == 'sona-survival-101-1023345'
+            }
+            project.dependencies.add('implementation', project.files(localSona))
+        }
+    }
+}

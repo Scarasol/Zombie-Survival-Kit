@@ -27,6 +27,9 @@ public class CommonConfig {
     public static final ForgeConfigSpec.ConfigValue<Integer> LAMP_CAPACITY;
     public static final ForgeConfigSpec.ConfigValue<Integer> VACUUM_CAPACITY;
     public static final ForgeConfigSpec.ConfigValue<Integer> VACUUM_POWER;
+    public static final ForgeConfigSpec.ConfigValue<Integer> ELECTROLYSIS_CAPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Integer> ELECTROLYSIS_RECEIVE_RATE;
+    public static final ForgeConfigSpec.ConfigValue<Integer> ELECTROLYSIS_POWER;
     public static final ForgeConfigSpec.ConfigValue<Integer> RADIO_POWER;
     public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_RATE;
     public static final ForgeConfigSpec.ConfigValue<Integer> GENERATOR_CAPACITY;
@@ -360,6 +363,13 @@ public class CommonConfig {
         VACUUM_CAPACITY = BUILDER.defineInRange("Vacuum Packaging Machine Capacity", 12000, 1, Integer.MAX_VALUE);
         RADIO_POWER = BUILDER.defineInRange("Radio Energy Usage", 10, 1, 1000000);
         VACUUM_POWER = BUILDER.defineInRange("Vacuum Packaging Machine Energy Usage", 5, 1, 1000000);
+        BUILDER.pop();
+
+        BUILDER.push("Electrolyzer");
+        ELECTROLYSIS_CAPACITY = BUILDER.defineInRange("Energy Capacity", 60000, 1, Integer.MAX_VALUE);
+        ELECTROLYSIS_RECEIVE_RATE = BUILDER.defineInRange("Energy Receive Rate", 300, 1, Integer.MAX_VALUE);
+        ELECTROLYSIS_POWER = BUILDER.comment("Energy consumed by each active lane per processing tick (FE).")
+                .defineInRange("Energy Usage", 50, 1, 1000000);
         BUILDER.pop();
 
         BUILDER.push("Generator");

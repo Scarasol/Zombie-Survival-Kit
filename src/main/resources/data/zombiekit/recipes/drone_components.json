@@ -1,31 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "012",
-    "345",
-    " 7 "
+    " 0 ",
+    "3 2"
   ],
   "key": {
     "0": {
-      "item": "minecraft:redstone"
-    },
-    "1": {
-      "item": "minecraft:ender_eye"
+      "item": "zombiekit:circuit_board"
     },
     "2": {
       "item": "minecraft:iron_ingot"
     },
     "3": {
       "item": "zombiekit:plastics"
-    },
-    "4": {
-      "item": "minecraft:daylight_detector"
-    },
-    "5": {
-      "item": "zombiekit:plastics"
-    },
-    "7": {
-      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

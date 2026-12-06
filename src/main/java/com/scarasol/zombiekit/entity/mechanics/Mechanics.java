@@ -2,6 +2,7 @@ package com.scarasol.zombiekit.entity.mechanics;
 
 import com.scarasol.sona.effect.PhysicalEffect;
 import com.scarasol.sona.init.SonaDamageTypes;
+import com.scarasol.sona.init.SonaMobEffects;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -61,6 +62,6 @@ public abstract class Mechanics extends PathfinderMob{
 
     @Override
     public boolean canBeAffected(MobEffectInstance instance) {
-        return instance.getEffect() instanceof PhysicalEffect;
+        return instance.getEffect() instanceof PhysicalEffect && instance.getEffect() != SonaMobEffects.STUN.get();
     }
 }
