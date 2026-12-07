@@ -158,6 +158,13 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> IMPROVED_FREEZING_BATTLE_PARTS = REGISTRY.register("improved_freezing_battle_parts", () -> new FreezingBattleParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 1));
     public static final RegistryObject<Item> ADVANCED_FREEZING_BATTLE_PARTS = REGISTRY.register("advanced_freezing_battle_parts", () -> new FreezingBattleParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 2));
 
+    public static final RegistryObject<Item> PRIMARY_ELECTRIC_BATTLE_PARTS = REGISTRY.register("primary_electric_battle_parts", () -> new ElectricBattleParts(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 0));
+    public static final RegistryObject<Item> IMPROVED_ELECTRIC_BATTLE_PARTS = REGISTRY.register("improved_electric_battle_parts", () -> new ElectricBattleParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 1));
+    public static final RegistryObject<Item> ADVANCED_ELECTRIC_BATTLE_PARTS = REGISTRY.register("advanced_electric_battle_parts", () -> new ElectricBattleParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 2));
+    public static final RegistryObject<Item> PRIMARY_ELECTRIC_CHARGING_PARTS = REGISTRY.register("primary_electric_charging_parts", () -> new ElectricChargingParts(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 0));
+    public static final RegistryObject<Item> IMPROVED_ELECTRIC_CHARGING_PARTS = REGISTRY.register("improved_electric_charging_parts", () -> new ElectricChargingParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 1));
+    public static final RegistryObject<Item> ADVANCED_ELECTRIC_CHARGING_PARTS = REGISTRY.register("advanced_electric_charging_parts", () -> new ElectricChargingParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 2));
+
     public static final RegistryObject<Item> BANDAGE = REGISTRY.register("bandage", () -> new Bandage(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> PAINKILLER = REGISTRY.register("painkiller", () -> new Painkiller(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> MEDICAL_KIT = REGISTRY.register("medical_kit", () -> new MedicalKit(new Item.Properties().durability(8)));

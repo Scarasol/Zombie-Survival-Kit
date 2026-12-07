@@ -37,6 +37,7 @@ public class BurningChargingParts extends ChargingParts{
 
     @Override
     public void partsEffect(LivingEntity target, LivingEntity attacker, float damage) {
+        target.invulnerableTime = 0;
         float actualDamage;
         float lostHealth = target.getMaxHealth() - target.getHealth();
         int amplifier = (target.hasEffect(SonaMobEffects.IGNITION.get())) ? target.getEffect(SonaMobEffects.IGNITION.get()).getAmplifier() : -1;

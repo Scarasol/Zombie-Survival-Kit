@@ -25,5 +25,7 @@ run
 forge*changelog.txt
 
 # Local documentation and development tools
+/AGENTS.md
 /docs/
 /tools/
+/work/

@@ -1,10 +1,13 @@
 package com.scarasol.zombiekit.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.scarasol.zombiekit.ZombieKitMod;
 import com.scarasol.zombiekit.api.FixedVehicle;
 import com.scarasol.zombiekit.item.weapon.Knife;
 import com.scarasol.zombiekit.item.weapon.SweepWeapon;
 import com.scarasol.zombiekit.item.weapon.parts.BattleParts;
+import com.scarasol.zombiekit.item.weapon.parts.ElectricBattleParts;
 import com.scarasol.zombiekit.item.api.ModifiableWeapon;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -12,6 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -34,6 +38,15 @@ public abstract class PlayerMixin extends LivingEntity {
 
     @Unique
     private boolean battleEffect;
+
+    @Unique
+    private ElectricBattleParts electricParts;
+
+    @Unique
+    private LivingEntity electricTarget;
+
+    @Unique
+    private float electricDamage;
 
     protected PlayerMixin(EntityType<? extends LivingEntity> entityType, Level level) {
         super(entityType, level);
@@ -83,30 +96,50 @@ public abstract class PlayerMixin extends LivingEntity {
     @Inject(method = "attack", at = @At("TAIL"))
     private void onAttackTail(Entity entity, CallbackInfo ci) {
         battleEffect = false;
+        ElectricBattleParts parts = electricParts;
+        LivingEntity target = electricTarget;
+        float damage = electricDamage;
+        electricParts = null;
+        electricTarget = null;
+        electricDamage = 0;
+        if (parts != null && target != null)
+            parts.partsEffect(this, target, damage);
     }
 
     @Inject(method = "attack", at = @At("HEAD"))
     private void onAttackHead(Entity entity, CallbackInfo ci) {
+        battleEffect = false;
+        electricParts = null;
+        electricTarget = null;
+        electricDamage = 0;
         ItemStack stack = getMainHandItem();
         if (stack.getItem() instanceof ModifiableWeapon modifiableWeapon && !level().isClientSide()) {
             Item parts = modifiableWeapon.getBattleParts(stack);
-            if (parts instanceof BattleParts battleParts && battleParts.draw()) {
+            if (parts instanceof ElectricBattleParts electricBattleParts) {
+                if (electricBattleParts.isFullyCharged((Player) (Object) this))
+                    electricParts = electricBattleParts;
+            } else if (parts instanceof BattleParts battleParts && battleParts.draw()) {
                 battleEffect = true;
             }
         }
     }
 
-    @Inject(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILSOFT)
-    private void onAttackMainTarget(Entity entity, CallbackInfo ci, float f, float f1, float f2, boolean flag, boolean flag1, float i, boolean flag2, CriticalHitEvent hitResult, boolean flag3, double d0, float f4, boolean flag4, int j, Vec3 vec3) {
-        if (battleEffect && entity instanceof LivingEntity livingEntity) {
+    @WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean onAttackMainTarget(Entity entity, DamageSource source, float damage, Operation<Boolean> original) {
+        boolean success = original.call(entity, source, damage);
+        if (electricParts != null && success && damage > 0 && entity instanceof LivingEntity livingEntity && electricParts.draw()) {
+            electricTarget = livingEntity;
+            electricDamage = damage;
+        } else if (battleEffect && entity instanceof LivingEntity livingEntity) {
             ItemStack stack = getMainHandItem();
             if (stack.getItem() instanceof ModifiableWeapon modifiableWeapon) {
                 Item parts = modifiableWeapon.getBattleParts(stack);
                 if (parts instanceof BattleParts battleParts) {
-                    ((BattleParts) parts).partsEffect(this, livingEntity, f);
+                    battleParts.partsEffect(this, livingEntity, damage);
                 }
             }
         }
+        return success;
     }
 
     @Inject(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))

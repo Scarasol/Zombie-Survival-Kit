@@ -105,6 +105,41 @@ public class DetectionWarningTests {
     }
 
     @GameTest(template = "shelter/touring_car")
+    public static void camouflageMismatchReducesCapeBonus(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "CapeTest"));
+        BlockPos structure = test.absolutePos(BlockPos.ZERO);
+        BlockPos origin = new BlockPos(structure.getX(), 160, structure.getZ());
+        player.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+        for (BlockPos ground : BlockPos.betweenClosed(origin.below().offset(-1, 0, -1),
+                origin.below().offset(1, 0, 1))) {
+            level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+        }
+        BlockPos eye = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
+        level.setBlockAndUpdate(eye.east(), Blocks.GLOWSTONE.defaultBlockState());
+
+        ItemStack chest = ZombieKitItems.STANDARD_TACTICAL_CHESTPLATE.get().getDefaultInstance();
+        ItemStack cape = ZombieKitItems.GHILLIE_CAPE.get().getDefaultInstance();
+        player.setItemSlot(EquipmentSlot.CHEST, chest);
+        test.succeedWhen(() -> {
+            test.assertTrue(level.getMaxLocalRawBrightness(eye) >= 8, "Expected bright light at the player's eyes");
+            for (Camouflage color : List.of(Camouflage.DESERT, Camouflage.FOREST, Camouflage.SNOW, Camouflage.BLACK)) {
+                color.apply(chest);
+                ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), ItemStack.EMPTY);
+                test.assertTrue(CamouflageProfile.read(player).score() == 0, color + " should score zero in a mismatch");
+
+                ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), cape);
+                test.assertTrue(CamouflageProfile.read(player).score() == 6, color + " cape should add six in a mismatch");
+            }
+            Camouflage.STANDARD.apply(chest);
+            test.assertTrue(CamouflageProfile.read(player).score() == 6, "Cape on a standard chestplate should add six");
+            Camouflage.UNIVERSAL.apply(chest);
+            test.assertTrue(Math.abs(CamouflageProfile.read(player).score() - 29.2) < 0.001,
+                    "Universal chestplate should add 11.2 and its cape should add 18");
+        });
+    }
+
+    @GameTest(template = "shelter/touring_car")
     public static void warningBoundaries(GameTestHelper test) {
         test.assertTrue(DetectionWarning.progress(10.81, 8) == -1, "Warning extended beyond its boundary");
         test.assertTrue(DetectionWarning.progress(10.8, 8) == 0, "The outer boundary should render an empty warning");

@@ -34,6 +34,7 @@ public class FreezingChargingParts extends ChargingParts{
 
     @Override
     public void partsEffect(LivingEntity target, LivingEntity attacker, float damage) {
+        target.invulnerableTime = 0;
         float actualDamage;
         int amplifier = (target.hasEffect(SonaMobEffects.FROST.get())) ? target.getEffect(SonaMobEffects.FROST.get()).getAmplifier() : -1;
         int duration = 120;

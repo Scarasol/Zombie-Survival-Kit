@@ -11,7 +11,7 @@ import java.util.Optional;
 import static com.scarasol.zombiekit.ZombieKitMod.MODID;
 
 public class NetworkHandler {
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
     public static final SimpleChannel PACKET_HANDLER = NetworkRegistry.newSimpleChannel(new ResourceLocation(MODID, MODID), () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals);
     private static int messageID = 0;
 
@@ -30,5 +30,7 @@ public class NetworkHandler {
                 ArmorPaintPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         PACKET_HANDLER.registerMessage(messageID++, WeaponAttachmentPacket.class, WeaponAttachmentPacket::encode, WeaponAttachmentPacket::decode,
                 WeaponAttachmentPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        PACKET_HANDLER.registerMessage(messageID++, ElectricArcPacket.class, ElectricArcPacket::encode, ElectricArcPacket::decode,
+                ElectricArcPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }

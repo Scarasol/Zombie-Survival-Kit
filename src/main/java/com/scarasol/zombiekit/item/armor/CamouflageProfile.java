@@ -23,7 +23,8 @@ public record CamouflageProfile(double score, boolean smearedCape) {
         Camouflage legs = Camouflage.of(player.getItemBySlot(EquipmentSlot.LEGS));
         Camouflage feet = Camouflage.of(player.getItemBySlot(EquipmentSlot.FEET));
         Terrain terrain = Terrain.read(player, head, chest, legs, feet);
-        double pattern = (2 * terrain.score(head) + 4 * terrain.score(chest)
+        int chestScore = terrain.score(chest);
+        double pattern = (2 * terrain.score(head) + 4 * chestScore
                 + 3 * terrain.score(legs) + terrain.score(feet)) / 10.0;
         int attachments = 0;
         boolean hasSource = pattern > 0;
@@ -33,7 +34,8 @@ public record CamouflageProfile(double score, boolean smearedCape) {
                 if (!(entry.stack().getItem() instanceof ArmorAttachment part)) continue;
                 for (ArmorEffect effect : part.getEffects(entry.stack())) {
                     if (effect instanceof ArmorEffect.Camouflage camouflage) {
-                        int contribution = camouflage.camouflageScore(entry.stack());
+                        int contribution = effect instanceof GhillieCape && chestScore == 0
+                                ? 6 : camouflage.camouflageScore(entry.stack());
                         attachments += contribution;
                         hasSource |= contribution > 0;
                     }
@@ -88,10 +90,10 @@ public record CamouflageProfile(double score, boolean smearedCape) {
             return switch (color) {
                 case STANDARD -> 0;
                 case UNIVERSAL -> 28;
-                case DESERT -> desert ? 44 : 8;
-                case FOREST -> forest ? 44 : 8;
-                case SNOW -> snow ? 44 : 8;
-                case BLACK -> light <= 4 ? 44 : light <= 7 ? 24 : 8;
+                case DESERT -> desert ? 44 : 0;
+                case FOREST -> forest ? 44 : 0;
+                case SNOW -> snow ? 44 : 0;
+                case BLACK -> light <= 4 ? 44 : light <= 7 ? 24 : 0;
             };
         }
     }

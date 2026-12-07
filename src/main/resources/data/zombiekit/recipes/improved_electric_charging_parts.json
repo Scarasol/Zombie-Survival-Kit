@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "212",
+    "343",
+    " 5 "
+  ],
+  "key": {
+    "1": {
+      "item": "minecraft:copper_ingot"
+    },
+    "2": {
+      "item": "zombiekit:plastics"
+    },
+    "3": {
+      "item": "minecraft:quartz"
+    },
+    "4": {
+      "item": "zombiekit:primary_electric_charging_parts"
+    },
+    "5": {
+      "item": "zombiekit:circuit_board"
+    }
+  },
+  "result": {
+    "item": "zombiekit:improved_electric_charging_parts"
+  }
+}

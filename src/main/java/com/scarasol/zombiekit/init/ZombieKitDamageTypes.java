@@ -15,6 +15,7 @@ public class ZombieKitDamageTypes {
     public static final ResourceKey<DamageType> HEAVY_MACHINE_GUN = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("zombiekit:heavy_machine_gun"));
     public static final ResourceKey<DamageType> HEAVY_MACHINE_GUN_BYPASS_ARMOR = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("zombiekit:heavy_machine_gun_bypass_armor"));
     public static final ResourceKey<DamageType> WRENCH = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("zombiekit:wrench"));
+    public static final ResourceKey<DamageType> ELECTRIC = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("zombiekit:electric"));
 
     public static DamageSource damageSource(RegistryAccess registryAccess, ResourceKey<DamageType> resourceKey){
         return new DamageSource(registryAccess.registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(resourceKey));

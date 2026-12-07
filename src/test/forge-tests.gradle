@@ -16,7 +16,9 @@ allprojects { project ->
         minecraft.runs.configureEach { run ->
             if (run.name in ['gameTestServer', 'client']) {
                 run.mods.maybeCreate(project.mod_id).source(project.sourceSets.test)
-                if (run.name == 'client') run.property 'zk.armorSmoke', 'true'
+                if (run.name == 'client') {
+                    run.property project.hasProperty('electricSmoke') ? 'zk.electricSmoke' : 'zk.armorSmoke', 'true'
+                }
             }
         }
         tasks.matching { it.name in ['runGameTestServer', 'runClient'] }.configureEach {
