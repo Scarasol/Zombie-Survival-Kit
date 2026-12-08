@@ -43,6 +43,8 @@ public class ZombieKitSounds {
     public static final RegistryObject<SoundEvent> flamethrower_reload = REGISTRY.register("flamethrower_reload", () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ZombieKitMod.MODID, "flamethrower_reload")));
     public static final RegistryObject<SoundEvent> flamethrower_reload_empty = REGISTRY.register("flamethrower_reload_empty", () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ZombieKitMod.MODID, "flamethrower_reload_empty")));
     public static final RegistryObject<SoundEvent> mortar_launch = REGISTRY.register("mortar_launch", () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ZombieKitMod.MODID, "mortar_launch")));
+    public static final RegistryObject<SoundEvent> generator_running = REGISTRY.register("generator_running", () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ZombieKitMod.MODID, "generator_running")));
+    public static final RegistryObject<SoundEvent> electric_discharge = REGISTRY.register("electric_discharge", () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ZombieKitMod.MODID, "electric_discharge")));
 
 
 }

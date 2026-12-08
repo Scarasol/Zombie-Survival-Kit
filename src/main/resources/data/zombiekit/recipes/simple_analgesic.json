@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:poppy" },
+    { "item": "minecraft:honey_bottle" }
+  ],
+  "result": {
+    "item": "zombiekit:simple_analgesic"
+  }
+}

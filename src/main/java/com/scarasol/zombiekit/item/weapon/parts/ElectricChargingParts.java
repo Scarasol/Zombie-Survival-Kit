@@ -41,7 +41,8 @@ public class ElectricChargingParts extends ChargingParts {
                         && attacker.distanceToSqr(living) <= getRange() * getRange() && ElectricDischarge.hasLineOfSight(attacker, living));
         LivingEntity target = aimed != null ? (LivingEntity) aimed.getEntity()
                 : serverLevel.getEntitiesOfClass(LivingEntity.class, attacker.getBoundingBox().inflate(getRange()),
-                        candidate -> ElectricDischarge.isEnemy(attacker, candidate) && attacker.distanceToSqr(candidate) <= getRange() * getRange()
+                        candidate -> candidate.isAlive() && ElectricDischarge.canHit(attacker, candidate)
+                                && attacker.distanceToSqr(candidate) <= getRange() * getRange()
                                 && shouldTakeEffect(attacker, candidate) && ElectricDischarge.hasLineOfSight(attacker, candidate))
                 .stream().min(Comparator.comparingDouble((LivingEntity candidate) -> -attacker.getViewVector(1)
                                 .dot(candidate.position().subtract(attacker.position()).normalize()))

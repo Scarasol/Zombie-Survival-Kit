@@ -166,8 +166,12 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> ADVANCED_ELECTRIC_CHARGING_PARTS = REGISTRY.register("advanced_electric_charging_parts", () -> new ElectricChargingParts(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), 2));
 
     public static final RegistryObject<Item> BANDAGE = REGISTRY.register("bandage", () -> new Bandage(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> IMPROVISED_DRESSING = REGISTRY.register("improvised_dressing", () -> new ImprovisedDressing(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> PAINKILLER = REGISTRY.register("painkiller", () -> new Painkiller(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> SIMPLE_ANALGESIC = REGISTRY.register("simple_analgesic", () -> new SimpleAnalgesic(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> MEDICAL_KIT = REGISTRY.register("medical_kit", () -> new MedicalKit(new Item.Properties().durability(8)));
+    public static final RegistryObject<Item> INFECTION_SUPPRESSANT = REGISTRY.register("infection_suppressant", () -> new InfectionSuppressant(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> DUTY_INJECTOR = REGISTRY.register("duty_injector", () -> new DutyInjector(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> SUSPICIOUS_DRUG = REGISTRY.register("suspicious_drug", () -> new SuspiciousDrug(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> MIRACLE = REGISTRY.register("miracle", () -> new Miracle(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 

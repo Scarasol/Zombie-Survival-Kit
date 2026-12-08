@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:blue_orchid" },
+    { "item": "zombiekit:alcohol" }
+  ],
+  "result": {
+    "item": "zombiekit:infection_suppressant"
+  }
+}

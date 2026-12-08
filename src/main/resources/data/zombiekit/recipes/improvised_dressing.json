@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "tag": "minecraft:wool" },
+    { "item": "minecraft:string" }
+  ],
+  "result": {
+    "item": "zombiekit:improvised_dressing",
+    "count": 2
+  }
+}

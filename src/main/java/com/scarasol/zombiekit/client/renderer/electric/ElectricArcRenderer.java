@@ -1,6 +1,7 @@
 package com.scarasol.zombiekit.client.renderer.electric;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -26,6 +27,8 @@ public final class ElectricArcRenderer {
     private static final int MAX_CHAINS = 32;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Deque<Discharge> ACTIVE = new ArrayDeque<>();
+    // Custom particles such as dummy damage numbers also flush the shared entity buffer.
+    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(65536));
 
     private record Hop(ArcShape leader) {}
     private record Discharge(ElectricArcPacket packet, double time, Hop[] hops) {}
@@ -39,7 +42,8 @@ public final class ElectricArcRenderer {
         List<ElectricArcPacket.Node> nodes = packet.nodes();
         Hop[] hops = new Hop[nodes.size() - 1];
         for (int i = 0; i < hops.length; i++) {
-            double length = nodes.get(i).position().distanceTo(nodes.get(i + 1).position());
+            ElectricArcPacket.Node node = nodes.get(i + 1);
+            double length = nodes.get(node.parent()).position().distanceTo(node.position());
             long seed = packet.seed() + 7919L * i;
             hops[i] = new Hop(new ArcShape(seed, length));
         }
@@ -65,19 +69,18 @@ public final class ElectricArcRenderer {
         if (ACTIVE.isEmpty()) return;
         Vec3 camera = event.getCamera().getPosition();
         Matrix4f pose = event.getPoseStack().last().pose();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer out = buffers.getBuffer(ArcRibbon.TYPE);
+        VertexConsumer out = BUFFERS.getBuffer(ArcRibbon.TYPE);
         for (Discharge arc : ACTIVE) {
             List<ElectricArcPacket.Node> nodes = arc.packet().nodes();
-            Vec3 from = anchor(level, nodes.get(0), camera, partial);
             for (int i = 0; i < arc.hops().length; i++) {
-                Vec3 to = anchor(level, nodes.get(i + 1), camera, partial);
+                ElectricArcPacket.Node node = nodes.get(i + 1);
+                Vec3 from = anchor(level, nodes.get(node.parent()), camera, partial);
+                Vec3 to = anchor(level, node, camera, partial);
                 double age = now - arc.time() - i * HOP_DELAY;
                 if (age >= 0 && age < LIFETIME) drawHop(out, pose, arc.hops()[i], from, to, age);
-                from = to;
             }
         }
-        buffers.endBatch(ArcRibbon.TYPE);
+        BUFFERS.endBatch(ArcRibbon.TYPE);
     }
 
     private static Vec3 anchor(ClientLevel level, ElectricArcPacket.Node node, Vec3 camera, float partial) {

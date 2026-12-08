@@ -85,6 +85,35 @@
           "name": "zombiekit:chests/blueprint"
         }
       ]
+    },
+    {
+      "name": "zombiekit:infection_supplies",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 85
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombiekit:infection_suppressant",
+          "weight": 12,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "zombiekit:duty_injector",
+          "weight": 3
+        }
+      ]
     }
   ]
 }

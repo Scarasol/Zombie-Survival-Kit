@@ -4,23 +4,22 @@ import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.util.SonaLottery;
 import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.init.ZombieKitDamageTypes;
+import com.scarasol.zombiekit.init.ZombieKitSounds;
 import com.scarasol.zombiekit.network.ElectricArcPacket;
 import com.scarasol.zombiekit.network.NetworkHandler;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -44,18 +43,16 @@ public class ElectricDischarge {
     private static final String ACTIVE_IMMUNITY_UNTIL = "ZombieKitElectricActiveImmunityUntil";
     private static final Map<LivingEntity, MobEffectInstance> STUNS = new WeakHashMap<>();
 
+    public record Target(LivingEntity entity, int parent) {}
+
     public static boolean canHit(LivingEntity attacker, LivingEntity target) {
-        if (target == attacker || target.isRemoved() || target.isSpectator() || target instanceof ArmorStand
+        if (target == attacker || target.isRemoved() || target.isSpectator() || target instanceof ArmorStand stand && stand.isMarker()
                 || attacker.isAlliedTo(target) || target.isAlliedTo(attacker))
             return false;
-        if (target instanceof TamableAnimal animal && animal.isOwnedBy(attacker))
+        if (target instanceof TamableAnimal animal && animal.isTame()
+                || target instanceof AbstractHorse horse && horse.isTamed())
             return false;
         return !(attacker instanceof Player player && target instanceof Player other) || player.canHarmPlayer(other);
-    }
-
-    public static boolean isEnemy(LivingEntity attacker, LivingEntity target) {
-        return target.isAlive() && canHit(attacker, target)
-                && (target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == attacker);
     }
 
     public static Vec3 position(LivingEntity entity) {
@@ -68,21 +65,30 @@ public class ElectricDischarge {
     }
 
     public static List<LivingEntity> findTargets(LivingEntity attacker, LivingEntity first, int limit, double radius) {
-        List<LivingEntity> targets = new ArrayList<>();
+        return findChain(attacker, first, limit, radius).stream().map(Target::entity).toList();
+    }
+
+    public static List<Target> findChain(LivingEntity attacker, LivingEntity first, int limit, double radius) {
+        List<Target> targets = new ArrayList<>();
         if (limit <= 0 || !canHit(attacker, first) || attacker.level() != first.level() || attacker.distanceToSqr(first) > radius * radius)
             return targets;
-        targets.add(first);
-        while (targets.size() < Math.min(limit, 6)) {
-            LivingEntity from = targets.get(targets.size() - 1);
+        targets.add(new Target(first, -1));
+        int parent = 0;
+        while (parent >= 0 && targets.size() < Math.min(limit, 6)) {
+            LivingEntity from = targets.get(parent).entity();
             LivingEntity next = attacker.level().getEntitiesOfClass(LivingEntity.class, from.getBoundingBox().inflate(4),
-                            candidate -> !targets.contains(candidate) && isEnemy(attacker, candidate)
+                            candidate -> targets.stream().noneMatch(target -> target.entity() == candidate)
+                                    && candidate.isAlive() && canHit(attacker, candidate)
                                     && attacker.distanceToSqr(candidate) <= radius * radius
                                     && position(from).distanceToSqr(position(candidate)) <= 16 && hasLineOfSight(from, candidate))
                     .stream().min(Comparator.comparingDouble((LivingEntity candidate) -> position(from).distanceToSqr(position(candidate)))
                             .thenComparingInt(candidate -> candidate.getId())).orElse(null);
-            if (next == null)
-                break;
-            targets.add(next);
+            if (next == null) {
+                parent = targets.get(parent).parent();
+            } else {
+                targets.add(new Target(next, parent));
+                parent = targets.size() - 1;
+            }
         }
         return targets;
     }
@@ -139,14 +145,16 @@ public class ElectricDischarge {
                                int duration, SonaLottery paralysis) {
         if (!(attacker.level() instanceof ServerLevel serverLevel) || damage <= 0)
             return;
-        List<LivingEntity> targets = findTargets(attacker, first, limit, radius);
+        List<Target> targets = findChain(attacker, first, limit, radius);
         if (targets.isEmpty())
             return;
         DamageSource source = ZombieKitDamageTypes.damageSource(serverLevel.registryAccess(), ZombieKitDamageTypes.ELECTRIC, attacker);
         List<ElectricArcPacket.Node> nodes = new ArrayList<>();
-        nodes.add(new ElectricArcPacket.Node(attacker.getId(), position(attacker)));
-        for (LivingEntity target : targets) {
-            nodes.add(new ElectricArcPacket.Node(target.getId(), position(target)));
+        nodes.add(new ElectricArcPacket.Node(attacker.getId(), position(attacker), -1));
+        for (Target entry : targets)
+            nodes.add(new ElectricArcPacket.Node(entry.entity().getId(), position(entry.entity()), entry.parent() + 1));
+        for (Target entry : targets) {
+            LivingEntity target = entry.entity();
             if (!target.isAlive())
                 continue;
             // Vanilla replaces pigs and villagers instead of dealing lightning damage to the old entity.
@@ -165,7 +173,7 @@ public class ElectricDischarge {
             }
             serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY(0.5), target.getZ(), 8, 0.15, 0.2, 0.15, 0.02);
         }
-        serverLevel.playSound(null, first.blockPosition(), SoundEvents.TRIDENT_HIT, attacker.getSoundSource(), 0.7f, 1.8f);
+        serverLevel.playSound(null, first.blockPosition(), ZombieKitSounds.electric_discharge.get(), attacker.getSoundSource(), 1, 1);
         ElectricArcPacket packet = new ElectricArcPacket(serverLevel.dimension().location(), serverLevel.random.nextLong(), nodes);
         NetworkHandler.PACKET_HANDLER.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
                 attacker.getX(), attacker.getY(), attacker.getZ(), 48, serverLevel.dimension())), packet);

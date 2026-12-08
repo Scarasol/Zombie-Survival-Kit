@@ -6,6 +6,7 @@ import com.scarasol.zombiekit.energy.GeneratorEnergyStorage;
 import com.scarasol.zombiekit.entity.mechanics.UvLampEntity;
 import com.scarasol.zombiekit.init.ZombieKitBlockEntities;
 import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.scarasol.zombiekit.init.ZombieKitSounds;
 import com.scarasol.zombiekit.inventory.GeneratorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,6 +14,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -73,6 +75,7 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
     private boolean enabled;
     private int burnTime;
     private int generation;
+    private int soundTicks;
 
     public GeneratorBlockEntity(BlockPos pos, BlockState state) {
         super(ZombieKitBlockEntities.GENERATOR.get(), pos, state);
@@ -134,6 +137,13 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
         }
 
         boolean running = blockEntity.generation > 0;
+        if (blockEntity.soundTicks > 0)
+            blockEntity.soundTicks--;
+        if (running && blockEntity.soundTicks == 0) {
+            level.playSound(null, pos, ZombieKitSounds.generator_running.get(), SoundSource.BLOCKS, 0.35F, 1);
+            // Slightly overlap the one-second clips to tolerate tick and packet delays.
+            blockEntity.soundTicks = 16;
+        }
         if (state.getValue(GeneratorBlock.RUNNING) != running || state.getValue(GeneratorBlock.ENABLED) != blockEntity.enabled)
             level.setBlock(pos, state.setValue(GeneratorBlock.RUNNING, running).setValue(GeneratorBlock.ENABLED, blockEntity.enabled), 3);
     }

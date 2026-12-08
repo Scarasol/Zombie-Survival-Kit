@@ -4,6 +4,7 @@ import com.scarasol.sona.accessor.mixin.ILivingEntityAccessor;
 import com.scarasol.sona.configuration.CommonConfig;
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.manager.InfectionManager;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -13,9 +14,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,5 +75,11 @@ public class Miracle extends Item {
         livingEntity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 0, false, true));
         livingEntity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 0, false, true));
         livingEntity.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 400, 0, false, true));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack itemStack, @Nullable Level world, List<Component> list, TooltipFlag flag) {
+        list.add(Component.translatable("item.zombiekit.miracle.description"));
+        list.add(Component.translatable("item.zombiekit.miracle.warning"));
     }
 }

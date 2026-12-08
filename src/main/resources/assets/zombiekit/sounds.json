@@ -364,6 +364,66 @@
       }
     ]
   },
+  "electric_discharge": {
+    "category": "player",
+    "subtitle": "subtitles.electric_discharge",
+    "sounds": [
+      {
+        "name": "zombiekit:electric_discharge_01",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:electric_discharge_02",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:electric_discharge_03",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:electric_discharge_04",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:electric_discharge_05",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:electric_discharge_06",
+        "stream": false
+      }
+    ]
+  },
+  "generator_running": {
+    "category": "block",
+    "subtitle": "subtitles.generator_running",
+    "sounds": [
+      {
+        "name": "zombiekit:generator_loop_01",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:generator_loop_02",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:generator_loop_03",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:generator_loop_04",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:generator_loop_05",
+        "stream": false
+      },
+      {
+        "name": "zombiekit:generator_loop_06",
+        "stream": false
+      }
+    ]
+  },
   "flamethrower_reload_empty": {
     "category": "player",
     "subtitle": "subtitles.flamethrower_reload",

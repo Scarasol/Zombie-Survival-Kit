@@ -1,5 +1,6 @@
 package com.scarasol.zombiekit.test;
 
+import com.mojang.authlib.GameProfile;
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.util.SonaLottery;
 import com.scarasol.zombiekit.config.CommonConfig;
@@ -14,30 +15,41 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 @GameTestHolder("zombiekit")
@@ -135,12 +147,12 @@ public class ElectricPartsTests {
         Wolf pet = mob(test, EntityType.WOLF, 3, 2.5);
         pet.tame(player);
         List<net.minecraft.world.entity.LivingEntity> chain = ElectricDischarge.findTargets(player, first, 5, 6);
-        test.assertTrue(chain.equals(List.of(first, second, third)), "Four-block hops did not bridge the sparse encounter");
-        test.assertTrue(!chain.contains(neutral) && !chain.contains(pet), "Chain selected a neutral or pet");
+        test.assertTrue(chain.equals(List.of(first, neutral, second, third)), "Chain did not include the neutral target and sparse enemies");
+        test.assertTrue(!chain.contains(pet), "Chain selected a pet");
         test.assertTrue(ElectricDischarge.findTargets(player, first, 1, 6).equals(List.of(first)), "Target cap was ignored");
         test.assertTrue(ElectricDischarge.findTargets(player, first, 0, 6).isEmpty(), "Zero cap accepted a target");
         first.setHealth(0);
-        test.assertTrue(ElectricDischarge.findTargets(player, first, 5, 6).size() == 3, "Killed primary stopped the chain");
+        test.assertTrue(ElectricDischarge.findTargets(player, first, 5, 6).size() == 4, "Killed primary stopped the chain");
         test.succeed();
     }
 
@@ -264,6 +276,100 @@ public class ElectricPartsTests {
         Zombie enemy = mob(test, EntityType.ZOMBIE, 3, 3);
         part.attack(test.getLevel(), player, 1);
         test.assertTrue(enemy.getHealth() == 1000, "Cooldown allowed another discharge");
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void chainIncludesSlimeAndArmorStand(GameTestHelper test) {
+        Player player = player(test);
+        Zombie first = mob(test, EntityType.ZOMBIE, 3, 2);
+        Slime slime = mob(test, EntityType.SLIME, 3, 3);
+        slime.setSize(1, true);
+        ArmorStand stand = EntityType.ARMOR_STAND.create(test.getLevel());
+        stand.setPos(position(test, 3, 4));
+        stand.setNoGravity(true);
+        test.getLevel().addFreshEntity(stand);
+        ArmorStand marker = EntityType.ARMOR_STAND.create(test.getLevel());
+        CompoundTag data = new CompoundTag();
+        data.putBoolean("Marker", true);
+        marker.readAdditionalSaveData(data);
+        marker.setPos(position(test, 3, 2.5));
+        test.getLevel().addFreshEntity(marker);
+        test.assertTrue(ElectricDischarge.findTargets(player, first, 6, 6).equals(List.of(first, slime, stand)),
+                "Chain excluded slime or ordinary armor stand, or included a marker");
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void chainPassesThroughTrainingDummy(GameTestHelper test) {
+        Player player = player(test);
+        Zombie first = mob(test, EntityType.ZOMBIE, 3, 2);
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("dummmmmmy", "target_dummy"));
+        test.assertTrue(type != null, "Training dummy runtime dependency is missing");
+        LivingEntity dummy = (LivingEntity) type.create(test.getLevel());
+        dummy.setPos(position(test, 3, 3));
+        test.getLevel().addFreshEntity(dummy);
+        Zombie last = mob(test, EntityType.ZOMBIE, 3, 5);
+        test.assertTrue(ElectricDischarge.findTargets(player, first, 3, 6).equals(List.of(first, dummy, last)),
+                "Training dummy was excluded from the chain");
+        int[] hits = {0};
+        Consumer<LivingAttackEvent> listener = event -> {
+            if (event.getEntity() == dummy && event.getSource().is(ZombieKitDamageTypes.ELECTRIC)) hits[0]++;
+        };
+        MinecraftForge.EVENT_BUS.addListener(listener);
+        try {
+            ElectricDischarge.release(player, first, 1, 3, 6, 20, new SonaLottery(100, 0));
+            test.assertTrue(hits[0] == 1 && last.getHealth() < 1000, "Electric hit did not reach the dummy and following target");
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void chainProtectsTeamsAndTamedAnimals(GameTestHelper test) {
+        Player player = player(test);
+        FakePlayer other = new FakePlayer(test.getLevel(), new GameProfile(UUID.randomUUID(), "ElectricAlly"));
+        test.assertTrue(ElectricDischarge.canHit(player, other), "Unaffiliated player was excluded");
+        Wolf pet = mob(test, EntityType.WOLF, 3, 2.5);
+        pet.tame(other);
+        Horse horse = mob(test, EntityType.HORSE, 3, 3);
+        horse.setTamed(true);
+        Zombie first = mob(test, EntityType.ZOMBIE, 3, 2);
+        Zombie ally = mob(test, EntityType.ZOMBIE, 3, 3.5);
+        Cow neutral = mob(test, EntityType.COW, 3, 4);
+        Scoreboard scoreboard = test.getLevel().getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam(UUID.randomUUID().toString().substring(0, 16));
+        try {
+            team.setAllowFriendlyFire(true);
+            scoreboard.addPlayerToTeam(player.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(other.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(ally.getScoreboardName(), team);
+            test.assertTrue(!ElectricDischarge.canHit(player, other), "Friendly fire allowed a teammate to be selected");
+            test.assertTrue(!ElectricDischarge.canHit(player, pet) && !ElectricDischarge.canHit(player, horse),
+                    "Another player's pet or a tamed horse was selected");
+            test.assertTrue(ElectricDischarge.findTargets(player, first, 6, 6).equals(List.of(first, neutral)),
+                    "Protected targets entered the chain or blocked a neutral target");
+            test.assertTrue(ElectricDischarge.findTargets(player, ally, 6, 6).isEmpty(), "Ally accepted as primary target");
+        } finally {
+            scoreboard.removePlayerTeam(team);
+        }
+        test.assertTrue(!ElectricDischarge.canHit(player, pet), "Pet protection depended on its owner's team");
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void activeFindsOffCrosshairNeutral(GameTestHelper test) {
+        Player player = player(test);
+        ItemStack weapon = ZombieKitItems.NETHERITE_KNIFE.get().getDefaultInstance();
+        player.getInventory().setItem(0, weapon);
+        Cow target = mob(test, EntityType.COW, 4.5, 3);
+        ElectricChargingParts part = (ElectricChargingParts) ZombieKitItems.ADVANCED_ELECTRIC_CHARGING_PARTS.get();
+        part.setCooldownTime(weapon, test.getLevel().getGameTime() - 200);
+        part.attack(test.getLevel(), player, 1);
+        test.assertTrue(target.getHealth() < 1000 && target.hasEffect(SonaMobEffects.STUN.get()),
+                "Active cone did not acquire an off-crosshair neutral target");
+        test.assertTrue(part.isOnCoolDown(weapon, test.getLevel().getGameTime()), "Neutral discharge did not consume cooldown");
         test.succeed();
     }
 
@@ -426,9 +532,34 @@ public class ElectricPartsTests {
     }
 
     @GameTest(template = "shelter/touring_car")
+    public static void depthFirstBacktrackingAndSingleHits(GameTestHelper test) {
+        Player player = player(test);
+        Zombie first = mob(test, EntityType.ZOMBIE, 3, 2);
+        Zombie branch = mob(test, EntityType.ZOMBIE, 3, 4);
+        Zombie leaf = mob(test, EntityType.ZOMBIE, 3, 6);
+        Zombie sibling = mob(test, EntityType.ZOMBIE, 6.5, 2);
+        List<ElectricDischarge.Target> chain = ElectricDischarge.findChain(player, first, 6, 8);
+        test.assertTrue(chain.equals(List.of(new ElectricDischarge.Target(first, -1), new ElectricDischarge.Target(branch, 0),
+                        new ElectricDischarge.Target(leaf, 1), new ElectricDischarge.Target(sibling, 0))),
+                "DFS did not finish the nearest branch and backtrack two levels to the first target");
+        test.assertTrue(ElectricDischarge.findTargets(player, first, 3, 8).equals(List.of(first, branch, leaf)),
+                "DFS changed nearest-first ordering or exceeded the target cap");
+        ElectricDischarge.release(player, first, 10, 6, 8, 20, new SonaLottery(100, 0));
+        float expected = (float) (10 * CommonConfig.DAMAGE_COEFFICIENT.get());
+        for (LivingEntity target : List.of(first, branch, leaf, sibling))
+            test.assertTrue(Math.abs(1000 - target.getHealth() - expected) < 0.01,
+                    "Backtracking skipped a target or damaged it more than once");
+        first.setHealth(0);
+        test.assertTrue(ElectricDischarge.findChain(player, first, 6, 8).equals(chain),
+                "Killed primary prevented backtracking to another branch");
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
     public static void packetRoundTripAndValidation(GameTestHelper test) {
         List<ElectricArcPacket.Node> nodes = new ArrayList<>();
-        for (int i = 0; i < 7; i++) nodes.add(new ElectricArcPacket.Node(i, new Vec3(i, 2, 3)));
+        int[] parents = {-1, 0, 1, 2, 1, 4, 1};
+        for (int i = 0; i < 7; i++) nodes.add(new ElectricArcPacket.Node(i, new Vec3(i, 2, 3), parents[i]));
         ElectricArcPacket original = new ElectricArcPacket(new ResourceLocation("minecraft", "overworld"), 42, nodes);
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
@@ -443,9 +574,25 @@ public class ElectricPartsTests {
             test.assertTrue(rejected, "Oversized packet was accepted");
             rejected = false;
             try {
-                new ElectricArcPacket(original.dimension(), 0, List.of(nodes.get(0), new ElectricArcPacket.Node(1, new Vec3(Double.NaN, 0, 0))));
+                new ElectricArcPacket(original.dimension(), 0, List.of(nodes.get(0), new ElectricArcPacket.Node(1, new Vec3(Double.NaN, 0, 0), 0)));
             } catch (IllegalArgumentException exception) { rejected = true; }
             test.assertTrue(rejected, "Nonfinite packet coordinates were accepted");
+            for (int parent : new int[]{-1, 1, 2, 127}) {
+                buffer.clear();
+                buffer.writeResourceLocation(original.dimension());
+                buffer.writeLong(0);
+                buffer.writeByte(2);
+                for (int i = 0; i < 2; i++) {
+                    buffer.writeVarInt(i);
+                    buffer.writeByte(i == 0 ? -1 : parent);
+                    buffer.writeDouble(0);
+                    buffer.writeDouble(0);
+                    buffer.writeDouble(0);
+                }
+                rejected = false;
+                try { ElectricArcPacket.decode(buffer); } catch (IllegalArgumentException exception) { rejected = true; }
+                test.assertTrue(rejected, "Packet accepted a missing, cyclic or forward parent: " + parent);
+            }
         } finally {
             buffer.release();
         }

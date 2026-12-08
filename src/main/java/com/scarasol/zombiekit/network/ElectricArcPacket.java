@@ -16,14 +16,17 @@ public record ElectricArcPacket(ResourceLocation dimension, long seed, List<Node
         nodes = List.copyOf(nodes);
         if (nodes.size() < 2 || nodes.size() > 7)
             throw new IllegalArgumentException("Invalid electric arc size: " + nodes.size());
-        for (Node node : nodes) {
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            if (i == 0 ? node.parent() != -1 : node.parent() < 0 || node.parent() >= i)
+                throw new IllegalArgumentException("Invalid electric arc parent: " + node.parent());
             Vec3 position = node.position();
             if (!Double.isFinite(position.x) || !Double.isFinite(position.y) || !Double.isFinite(position.z))
                 throw new IllegalArgumentException("Invalid electric arc position");
         }
     }
 
-    public record Node(int entityId, Vec3 position) {}
+    public record Node(int entityId, Vec3 position, int parent) {}
 
     public static void encode(ElectricArcPacket packet, FriendlyByteBuf buffer) {
         buffer.writeResourceLocation(packet.dimension());
@@ -31,6 +34,7 @@ public record ElectricArcPacket(ResourceLocation dimension, long seed, List<Node
         buffer.writeByte(packet.nodes().size());
         for (Node node : packet.nodes()) {
             buffer.writeVarInt(node.entityId());
+            buffer.writeByte(node.parent());
             buffer.writeDouble(node.position().x);
             buffer.writeDouble(node.position().y);
             buffer.writeDouble(node.position().z);
@@ -41,13 +45,14 @@ public record ElectricArcPacket(ResourceLocation dimension, long seed, List<Node
         ResourceLocation dimension = buffer.readResourceLocation();
         long seed = buffer.readLong();
         int count = buffer.readUnsignedByte();
-        if (count < 2 || count > 7 || count > buffer.readableBytes() / 25)
+        if (count < 2 || count > 7 || count > buffer.readableBytes() / 26)
             throw new IllegalArgumentException("Invalid electric arc size: " + count);
         List<Node> nodes = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             int entityId = buffer.readVarInt();
+            int parent = buffer.readByte();
             Vec3 position = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
-            nodes.add(new Node(entityId, position));
+            nodes.add(new Node(entityId, position, parent));
         }
         return new ElectricArcPacket(dimension, seed, nodes);
     }

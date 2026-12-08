@@ -6,8 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -114,8 +112,5 @@ public class GeneratorBlock extends BaseEntityBlock {
             level.addParticle(ParticleTypes.SMOKE, pos.getX() + 0.5 + direction.getStepX() * 0.25,
                     pos.getY() + 0.75, pos.getZ() + 0.5 + direction.getStepZ() * 0.25, 0, 0.025, 0);
         }
-        if (random.nextInt(12) == 0)
-            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    SoundEvents.MINECART_RIDING, SoundSource.BLOCKS, 0.25F, 0.65F, false);
     }
 }
