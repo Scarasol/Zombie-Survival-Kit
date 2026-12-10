@@ -1,20 +1,32 @@
 package com.scarasol.zombiekit.test;
 
+import com.mojang.authlib.GameProfile;
 import com.scarasol.zombiekit.entity.projectile.FirecrackerEntity;
+import com.scarasol.zombiekit.entity.projectile.WrenchEntity;
 import com.scarasol.zombiekit.init.ZombieKitEntities;
+import com.scarasol.zombiekit.init.ZombieKitItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.UUID;
 
 @GameTestHolder("zombiekit")
 @PrefixGameTestTemplate(false)
@@ -65,6 +77,55 @@ public class ProjectileImpactTests {
                 "A persistent projectile should remain after impact");
         projectile.discard();
         test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void wrenchCanOnlyBeThrownFromMainHand(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "WrenchTest"));
+        BlockPos pos = test.absolutePos(new BlockPos(1, 1, 1));
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.getAbilities().instabuild = false;
+        Item wrench = ZombieKitItems.WRENCH.get();
+        ItemStack offhand = new ItemStack(wrench, 2);
+        ItemStack mainhand = new ItemStack(wrench, 2);
+        player.setItemInHand(InteractionHand.OFF_HAND, offhand);
+
+        test.assertTrue(wrench.use(level, player, InteractionHand.OFF_HAND).getResult() == InteractionResult.PASS
+                        && !player.isUsingItem(),
+                "An offhand wrench must not start charging");
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        player.releaseUsingItem();
+        player.startUsingItem(InteractionHand.OFF_HAND);
+        wrench.releaseUsing(offhand, level, player, wrench.getUseDuration(offhand) - 10);
+        player.stopUsingItem();
+        test.assertTrue(offhand.getCount() == 2 && thrownWrenches(level, player).isEmpty()
+                        && !player.getCooldowns().isOnCooldown(wrench),
+                "Neither quick nor charged offhand release may throw or consume a wrench");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, mainhand);
+        test.assertTrue(wrench.use(level, player, InteractionHand.MAIN_HAND).getResult().consumesAction()
+                        && player.isUsingItem(),
+                "A main-hand wrench should charge even when the offhand also holds a wrench");
+        player.releaseUsingItem();
+        test.assertTrue(mainhand.getCount() == 1 && offhand.getCount() == 2
+                        && thrownWrenches(level, player).size() == 1,
+                "A normal main-hand throw should consume only the main-hand wrench");
+
+        wrench.use(level, player, InteractionHand.MAIN_HAND);
+        wrench.releaseUsing(mainhand, level, player, wrench.getUseDuration(mainhand) - 10);
+        player.stopUsingItem();
+        List<WrenchEntity> projectiles = thrownWrenches(level, player);
+        test.assertTrue(mainhand.isEmpty() && offhand.getCount() == 2 && projectiles.size() == 2
+                        && player.getCooldowns().isOnCooldown(wrench),
+                "A charged main-hand throw should still produce a projectile and apply cooldown");
+        projectiles.forEach(WrenchEntity::discard);
+        test.succeed();
+    }
+
+    private static List<WrenchEntity> thrownWrenches(ServerLevel level, FakePlayer player) {
+        return level.getEntitiesOfClass(WrenchEntity.class, player.getBoundingBox().inflate(8),
+                projectile -> projectile.getOwner() == player);
     }
 
     private static class CountingProjectile extends FirecrackerEntity {

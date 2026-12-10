@@ -1,12 +1,10 @@
 package com.scarasol.zombiekit.item.weapon;
 
 import com.scarasol.zombiekit.config.CommonConfig;
-import com.scarasol.zombiekit.entity.projectile.FirecrackerEntity;
 import com.scarasol.zombiekit.entity.projectile.WrenchEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -33,18 +31,16 @@ public class Wrench extends Item {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player entity, InteractionHand hand) {
+        if (hand == InteractionHand.OFF_HAND) {
+            return InteractionResultHolder.pass(entity.getItemInHand(hand));
+        }
         entity.startUsingItem(hand);
-        return new InteractionResultHolder(InteractionResult.SUCCESS, entity.getItemInHand(hand));
+        return InteractionResultHolder.success(entity.getItemInHand(hand));
     }
 
     @Override
     public UseAnim getUseAnimation(ItemStack itemstack) {
         return UseAnim.SPEAR;
-    }
-
-    @Override
-    public boolean onDroppedByPlayer(ItemStack itemStack, Player player) {
-        return !player.getOffhandItem().is(this);
     }
 
     @Override
@@ -54,7 +50,8 @@ public class Wrench extends Item {
 
     @Override
     public void releaseUsing(ItemStack itemStack, Level world, LivingEntity entityLiving, int timeLeft) {
-        if (!world.isClientSide() && entityLiving instanceof ServerPlayer entity) {
+        if (!world.isClientSide() && entityLiving instanceof ServerPlayer entity
+                && entity.getUsedItemHand() == InteractionHand.MAIN_HAND && entity.getMainHandItem() == itemStack) {
             WrenchEntity entityArrow;
             if (this.getUseDuration(itemStack) - timeLeft >= 10) {
                 entityArrow = WrenchEntity.shoot(world, entity, world.getRandom(), 1f, 9, 0, true);
