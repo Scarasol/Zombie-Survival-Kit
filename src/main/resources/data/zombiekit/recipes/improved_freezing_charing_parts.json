@@ -1,28 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "212",
-    "343",
-    " 5 "
+    "RBR",
+    "SXS",
+    " I "
   ],
   "key": {
-    "1": {
+    "R": {
+      "item": "zombiekit:rubber"
+    },
+    "B": {
       "item": "zombiekit:battery"
     },
-    "2": {
-      "item": "zombiekit:quartz_sand"
-    },
-    "3": {
+    "S": {
       "item": "minecraft:powder_snow_bucket"
     },
-    "4": {
-      "item": "zombiekit:primary_freezing_charging_parts"
+    "I": {
+      "item": "minecraft:packed_ice"
     },
-    "5": {
-      "item": "minecraft:crying_obsidian"
+    "X": {
+      "item": "zombiekit:primary_freezing_charging_parts"
     }
   },
   "result": {
-    "item": "zombiekit:improved_freezing_charging_parts"
+    "item": "zombiekit:improved_freezing_charging_parts",
+    "count": 1
   }
 }

@@ -159,6 +159,12 @@
       ]
     },
     {
+      "name": "zombiekit:agriculture_pitcher_pod",
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.05 }],
+      "entries": [{ "type": "minecraft:item", "name": "minecraft:pitcher_pod" }]
+    },
+    {
       "name": "zombiekit:agriculture_blue_orchid",
       "rolls": 1,
       "entries": [

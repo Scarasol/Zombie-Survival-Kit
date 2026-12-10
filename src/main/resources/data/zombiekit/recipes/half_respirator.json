@@ -5,7 +5,10 @@
     "R": { "item": "zombiekit:rubber" },
     "P": { "item": "zombiekit:plastics" },
     "C": { "item": "zombiekit:cloth" },
-    "K": { "item": "minecraft:charcoal" },
+    "K": [
+      { "item": "minecraft:charcoal" },
+      { "item": "zombiekit:activated_carbon" }
+    ],
     "S": { "item": "minecraft:string" }
   },
   "result": { "item": "zombiekit:half_respirator" }

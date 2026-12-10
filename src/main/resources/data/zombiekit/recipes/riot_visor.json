@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": ["XGX", "XAX", " R "],
   "key": {
-    "X": { "item": "zombiekit:special_steel_sheet" },
+    "X": { "item": "zombiekit:aluminum_ingot" },
     "G": { "item": "minecraft:tinted_glass" },
     "A": { "item": "zombiekit:adhesive" },
     "R": { "item": "zombiekit:rubber" }

@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": ["XRX", "CRC", "S S"],
   "key": {
-    "X": { "item": "zombiekit:special_steel_sheet" },
+    "X": { "item": "zombiekit:aluminum_ingot" },
     "R": { "item": "zombiekit:rubber" },
     "C": { "item": "zombiekit:cloth" },
     "S": { "item": "minecraft:string" }

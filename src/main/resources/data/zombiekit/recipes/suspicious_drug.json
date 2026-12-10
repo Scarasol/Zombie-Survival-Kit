@@ -1,29 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 1 ",
-    "345",
-    " 7 "
+    " S ",
+    "FAF",
+    "BBB"
   ],
   "key": {
-    "1": {
-      "item": "minecraft:rotten_flesh"
+    "S": {
+      "item": "zombiekit:sulfur"
     },
-    "3": {
+    "F": {
       "item": "minecraft:fermented_spider_eye"
     },
-    "4": {
+    "A": {
       "item": "zombiekit:alcohol"
     },
-    "5": {
-      "item": "minecraft:warped_fungus"
-    },
-    "7": {
-      "item": "minecraft:red_mushroom"
+    "B": {
+      "item": "minecraft:glass_bottle"
     }
   },
   "result": {
     "item": "zombiekit:suspicious_drug",
-    "count": 1
+    "count": 3
   }
 }

@@ -1,25 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 1 ",
-    "232",
-    "4 4"
+    " T ",
+    "LXR",
+    " D "
   ],
   "key": {
-    "1": {
-      "item": "minecraft:netherite_ingot"
+    "T": {
+      "item": "zombiekit:circuit_board"
     },
-    "2": {
-      "item": "minecraft:echo_shard"
+    "L": {
+      "item": "zombiekit:special_steel_sheet"
     },
-    "3": {
+    "R": {
+      "item": "zombiekit:activated_carbon"
+    },
+    "D": {
+      "item": "zombiekit:rubber"
+    },
+    "X": {
       "item": "zombiekit:improved_electric_charging_parts"
-    },
-    "4": {
-      "item": "minecraft:amethyst_shard"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_electric_charging_parts"
+    "item": "zombiekit:advanced_electric_charging_parts",
+    "count": 1
   }
 }

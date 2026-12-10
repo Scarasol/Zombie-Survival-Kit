@@ -1,28 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "212",
-    "343",
-    " 5 "
+    "PCP",
+    "SXS",
+    " I "
   ],
   "key": {
-    "1": {
-      "item": "minecraft:copper_ingot"
-    },
-    "2": {
+    "P": {
       "item": "zombiekit:plastics"
     },
-    "3": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "S": {
       "item": "minecraft:powder_snow_bucket"
     },
-    "4": {
-      "item": "zombiekit:primary_freezing_battle_parts"
+    "I": {
+      "item": "minecraft:packed_ice"
     },
-    "5": {
-      "item": "minecraft:crying_obsidian"
+    "X": {
+      "item": "zombiekit:primary_freezing_battle_parts"
     }
   },
   "result": {
-    "item": "zombiekit:improved_freezing_battle_parts"
+    "item": "zombiekit:improved_freezing_battle_parts",
+    "count": 1
   }
 }

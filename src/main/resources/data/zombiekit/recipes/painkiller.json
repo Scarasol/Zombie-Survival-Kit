@@ -1,19 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "0",
-    "1",
-    "2"
+    "PAP",
+    "TCB"
   ],
   "key": {
-    "0": {
-      "item": "minecraft:crimson_fungus"
+    "C": {
+      "item": "zombiekit:activated_carbon"
     },
-    "1": {
+    "T": {
+      "item": "zombiekit:plastics"
+    },
+    "P": {
       "item": "minecraft:poppy"
     },
-    "2": {
+    "A": {
       "item": "zombiekit:alcohol"
+    },
+    "B": {
+      "item": "minecraft:glass_bottle"
     }
   },
   "result": {

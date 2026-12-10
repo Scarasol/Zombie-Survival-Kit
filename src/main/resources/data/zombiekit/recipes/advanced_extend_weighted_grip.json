@@ -1,25 +1,32 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 3 ",
-    "212",
-    " 4 "
+    " A ",
+    "WAR",
+    "HXS"
   ],
   "key": {
-    "1": {
-      "item": "zombiekit:improved_extend_weighted_grip"
+    "A": {
+      "item": "zombiekit:aluminum_ingot"
     },
-    "2": {
-      "item": "minecraft:shulker_shell"
+    "W": {
+      "item": "zombiekit:iron_wire"
     },
-    "3": {
+    "R": {
+      "item": "zombiekit:rubber"
+    },
+    "H": {
       "item": "minecraft:goat_horn"
     },
-    "4": {
-      "item": "minecraft:nether_star"
+    "S": {
+      "item": "minecraft:scute"
+    },
+    "X": {
+      "item": "zombiekit:improved_extend_weighted_grip"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_extend_weighted_grip"
+    "item": "zombiekit:advanced_extend_weighted_grip",
+    "count": 1
   }
 }

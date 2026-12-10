@@ -1,28 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 1 ",
-    "232",
-    "454"
+    " T ",
+    "LXR",
+    " D "
   ],
   "key": {
-    "1": {
-      "item": "minecraft:netherite_ingot"
+    "T": {
+      "item": "zombiekit:circuit_board"
     },
-    "2": {
-      "item": "zombiekit:energy_rod"
+    "L": {
+      "item": "minecraft:copper_ingot"
     },
-    "3": {
+    "R": {
+      "item": "zombiekit:aluminum_ingot"
+    },
+    "D": {
+      "item": "zombiekit:special_steel_sheet"
+    },
+    "X": {
       "item": "zombiekit:improved_electric_battle_parts"
-    },
-    "4": {
-      "item": "minecraft:amethyst_shard"
-    },
-    "5": {
-      "item": "minecraft:nether_star"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_electric_battle_parts"
+    "item": "zombiekit:advanced_electric_battle_parts",
+    "count": 1
   }
 }

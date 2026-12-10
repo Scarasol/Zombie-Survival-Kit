@@ -1,25 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 3 ",
-    "212",
-    " 4 "
+    " T ",
+    "LXR",
+    " D "
   ],
   "key": {
-    "1": {
-      "item": "zombiekit:improved_heavy_weighted_grip"
-    },
-    "2": {
-      "item": "minecraft:shulker_shell"
-    },
-    "3": {
+    "T": {
       "item": "minecraft:goat_horn"
     },
-    "4": {
-      "item": "minecraft:netherite_ingot"
+    "L": {
+      "item": "zombiekit:special_steel_sheet"
+    },
+    "R": {
+      "item": "minecraft:iron_ingot"
+    },
+    "D": {
+      "item": "zombiekit:rubber"
+    },
+    "X": {
+      "item": "zombiekit:improved_heavy_weighted_grip"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_heavy_weighted_grip"
+    "item": "zombiekit:advanced_heavy_weighted_grip",
+    "count": 1
   }
 }

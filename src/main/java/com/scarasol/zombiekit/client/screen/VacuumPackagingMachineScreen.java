@@ -2,6 +2,7 @@ package com.scarasol.zombiekit.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.scarasol.zombiekit.block.entity.VacuumPackagingMachineBlockEntity;
+import com.scarasol.zombiekit.init.ZombieKitItems;
 import com.scarasol.zombiekit.inventory.VacuumPackagingMachineMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -10,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class VacuumPackagingMachineScreen extends AbstractContainerScreen<VacuumPackagingMachineMenu> {
@@ -20,8 +23,7 @@ public class VacuumPackagingMachineScreen extends AbstractContainerScreen<Vacuum
 
     private static final ResourceLocation texture = new ResourceLocation("zombiekit:textures/screens/gui/gui_with_slots.png");
     private static final ResourceLocation slot = new ResourceLocation("zombiekit:textures/screens/gui/slot.png");
-    private static final ResourceLocation battery_slot = new ResourceLocation("zombiekit:textures/screens/gui/battery_slot.png");
-    private static final ResourceLocation plastic_bag_slot = new ResourceLocation("zombiekit:textures/screens/gui/plastic_bag_slot.png");
+    private static final ResourceLocation furnace = new ResourceLocation("minecraft:textures/gui/container/furnace.png");
     private static final ResourceLocation arrow_empty = new ResourceLocation("zombiekit:textures/screens/gui/arrow_empty.png");
     private static final ResourceLocation arrow = new ResourceLocation("zombiekit:textures/screens/gui/arrow.png");
 
@@ -50,14 +52,23 @@ public class VacuumPackagingMachineScreen extends AbstractContainerScreen<Vacuum
         RenderSystem.defaultBlendFunc();
         guiGraphics.pose().pushPose();
         guiGraphics.blit(texture, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, this.imageWidth, this.imageHeight);
-        guiGraphics.blit(slot, this.leftPos + 30, this.topPos + 20, 0, 0, 18, 18 ,18, 18);
-        guiGraphics.blit(slot, this.leftPos + 80, this.topPos + 39, 0, 0, 18, 18 ,18, 18);
+        guiGraphics.blit(slot, this.leftPos + 30, this.topPos + 20, 0, 0, 18, 18, 18, 18);
+        guiGraphics.blit(furnace, this.leftPos + 80, this.topPos + 35, 111, 30, 26, 26);
         guiGraphics.blit(arrow_empty, this.leftPos + 50, this.topPos + 40, 0, 0, 24, 17 ,24, 17);
         guiGraphics.blit(arrow, this.leftPos + 50, this.topPos + 40, 0, 0, (int) (24 * this.menu.getPackagingProgress()), 17 ,24, 17);
-        guiGraphics.blit(plastic_bag_slot, this.leftPos + 30, this.topPos + 60, 0, 0, 18, 18 ,18, 18);
-        guiGraphics.blit(battery_slot, this.leftPos + 132, this.topPos + 60, 0, 0, 18, 18 ,18, 18);
+        drawSlotHint(guiGraphics, 2, ZombieKitItems.PLASTIC_BAG.get(), this.leftPos + 30, this.topPos + 60);
+        drawSlotHint(guiGraphics, 3, ZombieKitItems.BATTERY.get(), this.leftPos + 132, this.topPos + 60);
         guiGraphics.pose().popPose();
         RenderSystem.disableBlend();
+    }
+
+    private void drawSlotHint(GuiGraphics graphics, int slotIndex, Item item, int x, int y) {
+        graphics.blit(slot, x, y, 0, 0, 18, 18, 18, 18);
+        if (!this.menu.getSlot(slotIndex).hasItem()) {
+            RenderSystem.setShaderColor(0.55f, 0.55f, 0.55f, 0.65f);
+            graphics.renderFakeItem(new ItemStack(item), x + 1, y + 1);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
     }
 
     @Override

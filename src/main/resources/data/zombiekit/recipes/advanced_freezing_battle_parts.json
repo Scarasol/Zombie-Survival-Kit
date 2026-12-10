@@ -1,28 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 1 ",
-    "232",
-    "454"
+    " T ",
+    "LXR",
+    " D "
   ],
   "key": {
-    "1": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "2": {
-      "item": "zombiekit:energy_rod"
-    },
-    "3": {
-      "item": "zombiekit:improved_freezing_battle_parts"
-    },
-    "4": {
+    "T": {
       "item": "minecraft:blue_ice"
     },
-    "5": {
-      "item": "minecraft:nether_star"
+    "L": {
+      "item": "zombiekit:aluminum_ingot"
+    },
+    "R": {
+      "item": "zombiekit:special_ceramics"
+    },
+    "D": {
+      "item": "zombiekit:rubber"
+    },
+    "X": {
+      "item": "zombiekit:improved_freezing_battle_parts"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_freezing_battle_parts"
+    "item": "zombiekit:advanced_freezing_battle_parts",
+    "count": 1
   }
 }

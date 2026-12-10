@@ -6,6 +6,7 @@ import com.scarasol.zombiekit.block.entity.GeneratorBlockEntity;
 import com.scarasol.zombiekit.config.CommonConfig;
 import com.scarasol.zombiekit.init.ZombieKitBlocks;
 import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.scarasol.zombiekit.inventory.GeneratorMenu;
 import com.scarasol.zombiekit.recipe.ElectrolysisRecipe;
 import com.scarasol.zombiekit.recipe.ElectrolysisRecipes;
 import io.netty.buffer.Unpooled;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,6 +37,7 @@ import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 import java.util.List;
 
@@ -362,5 +365,36 @@ public class ElectrolyzerTests {
                 furnace.getItems().getStackInSlot(getOutputSlot(0, 0)).is(Items.COPPER_INGOT)
                         && furnace.getItems().getStackInSlot(getOutputSlot(0, 0)).getCount() == 3,
                 "The wireless generator must complete a full electrolysis batch"));
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void generatorReturnsBottlesWhenFuelStarts(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        BlockPos pos = test.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(pos, ZombieKitBlocks.GENERATOR.get().defaultBlockState());
+        GeneratorBlockEntity generator = (GeneratorBlockEntity) level.getBlockEntity(pos);
+        ItemStackHandler oldFuel = new ItemStackHandler(1);
+        oldFuel.setStackInSlot(0, new ItemStack(ZombieKitItems.ALCOHOL.get(), 2));
+        CompoundTag save = generator.saveWithoutMetadata();
+        save.put("Fuel", oldFuel.serializeNBT());
+        save.putBoolean("Enabled", true);
+        save.putInt("BurnTime", 1);
+        generator.load(save);
+        ItemStackHandler slots = generator.getFuelSlot();
+        test.assertTrue(slots.getSlots() == 2 && slots.getStackInSlot(1).isEmpty(), "Missing return slot after migration");
+        slots.setStackInSlot(1, new ItemStack(Items.GLASS_BOTTLE, 64));
+        GeneratorBlockEntity.serverTick(level, pos, level.getBlockState(pos), generator);
+        test.assertTrue(generator.getBurnTime() == 0 && generator.getGeneration() > 0, "Finish burning the current fuel");
+        GeneratorBlockEntity.serverTick(level, pos, level.getBlockState(pos), generator);
+        test.assertTrue(generator.getGeneration() == 0 && slots.getStackInSlot(0).getCount() == 2, "Full output must preserve fuel");
+        Player player = test.makeMockSurvivalPlayer();
+        GeneratorMenu menu = new GeneratorMenu(0, player.getInventory(), generator);
+        test.assertTrue(!menu.getSlot(1).mayPlace(new ItemStack(Items.GLASS_BOTTLE))
+                && menu.quickMoveStack(player, 1).getCount() == 64 && slots.getStackInSlot(1).isEmpty(), "Output is take-only");
+        GeneratorBlockEntity.serverTick(level, pos, level.getBlockState(pos), generator);
+        generator.load(generator.saveWithoutMetadata());
+        test.assertTrue(slots.getStackInSlot(1).is(Items.GLASS_BOTTLE) && slots.getStackInSlot(1).getCount() == 1
+                && slots.getStackInSlot(0).getCount() == 1 && generator.getBurnTime() > 0, "One bottle per new fuel, saved across reload");
+        test.succeed();
     }
 }

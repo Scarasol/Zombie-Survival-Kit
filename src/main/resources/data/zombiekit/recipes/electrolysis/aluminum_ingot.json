@@ -1,0 +1,7 @@
+{
+  "type": "zombiekit:electrolysis",
+  "ingredient": { "item": "minecraft:diorite" },
+  "input_count": 8,
+  "results": [{ "item": "zombiekit:aluminum_ingot", "count": 2 }],
+  "processing_time": 100
+}

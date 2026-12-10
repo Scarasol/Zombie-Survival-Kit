@@ -68,7 +68,7 @@ public class VacuumPackagingMachineMenu extends AbstractContainerMenu implements
             }
         }));
 
-        this.customSlots.put(1, this.addSlot(new SlotItemHandler(internal, 1, 81, 40) {
+        this.customSlots.put(1, this.addSlot(new SlotItemHandler(internal, 1, 85, 40) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

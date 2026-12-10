@@ -1,25 +1,29 @@
 package com.scarasol.zombiekit.client.screen;
 
 import com.scarasol.zombiekit.inventory.GeneratorMenu;
+import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Inventory;
 
 public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 
     private static final ResourceLocation TEXTURE = new ResourceLocation("zombiekit:textures/screens/gui/gui_with_slots.png");
     private static final ResourceLocation SLOT = new ResourceLocation("zombiekit:textures/screens/gui/slot.png");
+    private static final ResourceLocation FURNACE = new ResourceLocation("minecraft:textures/gui/container/furnace.png");
     private Button power;
 
     public GeneratorScreen(GeneratorMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 180;
-        this.imageHeight = 175;
-        this.inventoryLabelY = 82;
+        this.imageHeight = 193;
+        this.inventoryLabelY = 100;
     }
 
     @Override
@@ -28,7 +32,7 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
         power = addRenderableWidget(Button.builder(getPowerLabel(), button -> {
             if (minecraft.gameMode != null)
                 minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
-        }).bounds(leftPos + 8, topPos + 50, 56, 20).build());
+        }).bounds(leftPos + 9, topPos + 47, 56, 20).build());
         power.setTooltip(Tooltip.create(Component.translatable("gui.zombiekit.generator.power")));
     }
 
@@ -51,8 +55,17 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, imageWidth, imageHeight);
-        graphics.blit(SLOT, leftPos + 14, topPos + 23, 0, 0, 18, 18, 18, 18);
+        // Extend the plain machine panel while retaining the inventory frame at native resolution.
+        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 180, 80, 180, 175);
+        graphics.blit(TEXTURE, leftPos, topPos + 80, 0, 60, 180, 18, 180, 175);
+        graphics.blit(TEXTURE, leftPos, topPos + 98, 0, 80, 180, 95, 180, 175);
+        graphics.blit(SLOT, leftPos + 28, topPos + 25, 0, 0, 18, 18, 18, 18);
+        if (!menu.getSlot(0).hasItem()) {
+            RenderSystem.setShaderColor(0.55f, 0.55f, 0.55f, 0.65f);
+            graphics.renderFakeItem(new ItemStack(ZombieKitItems.ALCOHOL.get()), leftPos + 29, topPos + 26);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+        }
+        graphics.blit(FURNACE, leftPos + 145, topPos + 71, 111, 30, 26, 26);
         int barLeft = leftPos + 70;
         int barTop = topPos + 42;
         int width = menu.getMaxEnergy() > 0 ? (int) (101L * Math.min(menu.getEnergy(), menu.getMaxEnergy()) / menu.getMaxEnergy()) : 0;
@@ -69,17 +82,17 @@ public class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu> {
             case GeneratorMenu.STANDBY -> "gui.zombiekit.generator.standby";
             default -> "gui.zombiekit.generator.off";
         });
-        drawReading(graphics, status, 19);
-        drawReading(graphics, Component.literal(menu.getEnergy() + "/" + menu.getMaxEnergy() + " FE"), 31);
-        drawReading(graphics, Component.translatable("gui.zombiekit.generator.rates", menu.getGeneration(), menu.getOutput()), 50);
-        drawReading(graphics, Component.translatable("gui.zombiekit.generator.fuel", ((long) menu.getBurnTime() + 19) / 20), 61);
-        drawReading(graphics, Component.translatable("gui.zombiekit.generator.wireless", menu.getWirelessTargets(), menu.getWirelessRange()), 72);
+        drawReading(graphics, status, 70, 19, 101);
+        drawReading(graphics, Component.literal(menu.getEnergy() + "/" + menu.getMaxEnergy() + " FE"), 70, 31, 101);
+        drawReading(graphics, Component.translatable("gui.zombiekit.generator.rates", menu.getGeneration(), menu.getOutput()), 70, 51, 101);
+        drawReading(graphics, Component.translatable("gui.zombiekit.generator.fuel", ((long) menu.getBurnTime() + 19) / 20), 10, 73, 128);
+        drawReading(graphics, Component.translatable("gui.zombiekit.generator.wireless", menu.getWirelessTargets(), menu.getWirelessRange()), 10, 85, 128);
     }
 
-    private void drawReading(GuiGraphics graphics, Component text, int y) {
-        float scale = Math.min(1, 101f / Math.max(1, font.width(text)));
+    private void drawReading(GuiGraphics graphics, Component text, int x, int y, int maxWidth) {
+        float scale = Math.min(1, (float) maxWidth / Math.max(1, font.width(text)));
         graphics.pose().pushPose();
-        graphics.pose().translate(70, y, 0);
+        graphics.pose().translate(x, y, 0);
         graphics.pose().scale(scale, scale, 1);
         graphics.drawString(font, text, 0, 0, 0x404040, false);
         graphics.pose().popPose();

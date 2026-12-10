@@ -1,25 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 1 ",
-    "232",
-    "4 4"
+    " T ",
+    "LXR",
+    " D "
   ],
   "key": {
-    "1": {
-      "item": "minecraft:netherite_ingot"
+    "T": {
+      "item": "zombiekit:energy_rod"
     },
-    "2": {
-      "item": "minecraft:echo_shard"
+    "L": {
+      "item": "zombiekit:special_ceramics"
     },
-    "3": {
+    "R": {
+      "item": "zombiekit:aluminum_ingot"
+    },
+    "D": {
+      "item": "zombiekit:circuit_board"
+    },
+    "X": {
       "item": "zombiekit:improved_burning_charging_parts"
-    },
-    "4": {
-      "item": "minecraft:blaze_rod"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_burning_charging_parts"
+    "item": "zombiekit:advanced_burning_charging_parts",
+    "count": 1
   }
 }

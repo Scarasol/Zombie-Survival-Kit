@@ -1,28 +1,32 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "212",
-    "343",
-    " 5 "
+    "CBP",
+    "MXM",
+    " G "
   ],
   "key": {
-    "1": {
+    "C": {
+      "item": "zombiekit:special_ceramics"
+    },
+    "B": {
       "item": "zombiekit:battery"
     },
-    "2": {
-      "item": "zombiekit:quartz_sand"
+    "P": {
+      "item": "zombiekit:plastics"
     },
-    "3": {
+    "M": {
       "item": "minecraft:magma_cream"
     },
-    "4": {
-      "item": "zombiekit:primary_burning_charging_parts"
-    },
-    "5": {
+    "G": {
       "item": "zombiekit:smokeless_gunpowder"
+    },
+    "X": {
+      "item": "zombiekit:primary_burning_charging_parts"
     }
   },
   "result": {
-    "item": "zombiekit:improved_burning_charging_parts"
+    "item": "zombiekit:improved_burning_charging_parts",
+    "count": 1
   }
 }

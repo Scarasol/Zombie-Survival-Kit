@@ -36,11 +36,12 @@ public class ZombieKitItems {
     public static final DeferredRegister<Item> REGISTRY = DeferredRegister.create(ForgeRegistries.ITEMS, ZombieKitMod.MODID);
 
     private static final Supplier<Item> STEEL_REPAIR = () -> ZombieKitItems.SPECIAL_STEEL_SHEET.get();
+    private static final Supplier<Item> ALUMINUM_REPAIR = () -> ZombieKitItems.ALUMINUM_INGOT.get();
     private static final Supplier<Item> PLASTIC_REPAIR = () -> ZombieKitItems.PLASTICS.get();
 
-    public static final RegistryObject<Item> RIOT_VISOR = guard("riot_visor", ArmorSlot.FRONT, ArmorAttachmentConfig.RIOT_HEAD, STEEL_REPAIR, Set.of(ArmorSlot.MASK.slotId()));
+    public static final RegistryObject<Item> RIOT_VISOR = guard("riot_visor", ArmorSlot.FRONT, ArmorAttachmentConfig.RIOT_HEAD, ALUMINUM_REPAIR, Set.of(ArmorSlot.MASK.slotId()));
     public static final RegistryObject<Item> HELMET_FLASHLIGHT = REGISTRY.register("helmet_flashlight", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.LAMP, List.of(), Set.of(), ArmorDevices.light()));
-    public static final RegistryObject<Item> RIOT_ARM_GUARD = guard("riot_arm_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.RIOT_ARMS, STEEL_REPAIR);
+    public static final RegistryObject<Item> RIOT_ARM_GUARD = guard("riot_arm_guard", ArmorSlot.ARMS, ArmorAttachmentConfig.RIOT_ARMS, ALUMINUM_REPAIR);
     public static final RegistryObject<Item> RIOT_LEG_GUARD = guard("riot_leg_guard", ArmorSlot.LEGS, ArmorAttachmentConfig.RIOT_LEGS, STEEL_REPAIR);
     public static final RegistryObject<Item> HALF_RESPIRATOR = REGISTRY.register("half_respirator", () -> new AttachmentItem(new Item.Properties().stacksTo(1), ArmorSlot.MASK, List.of(), Set.of()));
     public static final RegistryObject<Item> PLATE_CARRIER = REGISTRY.register("plate_carrier", () ->
@@ -199,7 +200,7 @@ public class ZombieKitItems {
 
     public static final RegistryObject<Item> BATTERY = REGISTRY.register("battery", () -> new Battery(new Item.Properties().stacksTo(1)));
 
-    public static final RegistryObject<Item> SANDPAPER = REGISTRY.register("sandpaper", () -> new Item(new Item.Properties().durability(5)));
+    public static final RegistryObject<Item> SANDPAPER = REGISTRY.register("sandpaper", () -> new Sandpaper(new Item.Properties().durability(5)));
 
     public static final RegistryObject<Item> PLASTIC_BAG = REGISTRY.register("plastic_bag", () -> new Item(new Item.Properties()));
 
@@ -254,6 +255,8 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> CLOTH = REGISTRY.register("cloth", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> QUARTZ_SAND = REGISTRY.register("quartz_sand", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SPECIAL_CERAMICS = REGISTRY.register("special_ceramics", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ALUMINUM_INGOT = REGISTRY.register("aluminum_ingot", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ACTIVATED_CARBON = REGISTRY.register("activated_carbon", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SPECIAL_STEEL_SHEET = REGISTRY.register("special_steel_sheet", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SALTPETER = REGISTRY.register("saltpeter", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CRUDE_NITRATE = REGISTRY.register("crude_nitrate", () -> new Item(new Item.Properties()));

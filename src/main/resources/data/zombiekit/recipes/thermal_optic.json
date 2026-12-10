@@ -1,11 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["ABA", "PEP", "XTX"],
+  "pattern": ["ABA", "LEL", "STS"],
   "key": {
     "A": { "item": "minecraft:amethyst_shard" },
     "B": { "item": "zombiekit:circuit_board" },
-    "X": { "item": "zombiekit:special_steel_sheet" },
-    "P": { "item": "zombiekit:plastics" },
+    "S": { "item": "zombiekit:special_steel_sheet" },
+    "L": { "item": "zombiekit:aluminum_ingot" },
     "E": { "item": "zombiekit:battery" },
     "T": { "item": "zombiekit:special_ceramics" }
   },

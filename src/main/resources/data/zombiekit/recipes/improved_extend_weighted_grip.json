@@ -1,22 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 3 ",
-    "212",
-    " 2 "
+    " B ",
+    "SBC",
+    "RX "
   ],
   "key": {
-    "1": {
-      "item": "zombiekit:primary_extend_weighted_grip"
+    "B": {
+      "item": "minecraft:bamboo"
     },
-    "2": {
-      "item": "zombiekit:special_steel_sheet"
+    "S": {
+      "item": "zombiekit:sandpaper"
     },
-    "3": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
       "item": "minecraft:rabbit_hide"
+    },
+    "X": {
+      "item": "zombiekit:primary_extend_weighted_grip"
     }
   },
   "result": {
-    "item": "zombiekit:improved_extend_weighted_grip"
+    "item": "zombiekit:improved_extend_weighted_grip",
+    "count": 1
   }
 }

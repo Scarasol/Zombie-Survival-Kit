@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "minecraft:blocks/pitcher_crop",
+  "functions": [{ "function": "minecraft:explosion_decay" }],
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{
+        "condition": "minecraft:block_state_property", "block": "minecraft:pitcher_crop",
+        "properties": { "half": "lower" }
+      }],
+      "entries": [{
+        "type": "minecraft:alternatives",
+        "children": [
+          {
+            "type": "minecraft:item", "name": "minecraft:pitcher_plant",
+            "conditions": [{
+              "condition": "minecraft:block_state_property", "block": "minecraft:pitcher_crop",
+              "properties": { "age": "4" }
+            }]
+          },
+          { "type": "minecraft:item", "name": "minecraft:pitcher_pod" }
+        ]
+      }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{
+        "condition": "minecraft:block_state_property", "block": "minecraft:pitcher_crop",
+        "properties": { "age": "4", "half": "lower" }
+      }],
+      "entries": [{
+        "type": "minecraft:item", "name": "minecraft:pitcher_pod",
+        "functions": [{ "function": "minecraft:set_count", "count": 2 }]
+      }]
+    }
+  ]
+}

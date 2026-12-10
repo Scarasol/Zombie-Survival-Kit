@@ -62,19 +62,20 @@ public class MaterialRecipeTests {
         test.assertTrue(bottle.is(Items.GLASS_BOTTLE) && bottle.getCount() == 1,
                 "Using latex to craft adhesive should return a glass bottle");
 
-        NonNullList<ItemStack> boardInputs = NonNullList.withSize(4, ItemStack.EMPTY);
+        NonNullList<ItemStack> boardInputs = NonNullList.withSize(9, ItemStack.EMPTY);
         boardInputs.set(0, new ItemStack(Items.COPPER_INGOT));
         boardInputs.set(1, new ItemStack(Items.REDSTONE));
         boardInputs.set(2, new ItemStack(ZombieKitItems.PLASTICS.get()));
-        CraftingContainer incompleteBoardGrid = new TransientCraftingContainer(null, 2, 2, boardInputs);
+        boardInputs.set(4, new ItemStack(ZombieKitItems.HYDROGEN_NITRATE.get()));
+        CraftingContainer incompleteBoardGrid = new TransientCraftingContainer(null, 3, 3, boardInputs);
         test.assertTrue(recipes.getRecipeFor(RecipeType.CRAFTING, incompleteBoardGrid, level).isEmpty(),
                 "One plastic should not be enough for a circuit board");
         boardInputs.set(3, new ItemStack(ZombieKitItems.PLASTICS.get()));
-        CraftingContainer boardGrid = new TransientCraftingContainer(null, 2, 2, boardInputs);
+        CraftingContainer boardGrid = new TransientCraftingContainer(null, 3, 3, boardInputs);
         CraftingRecipe boardRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, boardGrid, level).orElseThrow();
         ItemStack boards = boardRecipe.assemble(boardGrid, level.registryAccess());
         test.assertTrue(boards.is(ZombieKitItems.CIRCUIT_BOARD.get()) && boards.getCount() == 2,
-                "Copper, redstone and two plastics should make two circuit boards");
+                "Copper, redstone, nitric acid and two plastics should make two circuit boards");
         test.succeed();
     }
 

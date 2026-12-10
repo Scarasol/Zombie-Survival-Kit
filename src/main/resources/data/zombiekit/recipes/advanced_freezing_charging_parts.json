@@ -1,25 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " 1 ",
-    "232",
-    "4 4"
+    " T ",
+    "LXR",
+    " D "
   ],
   "key": {
-    "1": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "2": {
-      "item": "minecraft:echo_shard"
-    },
-    "3": {
-      "item": "zombiekit:improved_freezing_charging_parts"
-    },
-    "4": {
+    "T": {
       "item": "minecraft:blue_ice"
+    },
+    "L": {
+      "item": "zombiekit:special_ceramics"
+    },
+    "R": {
+      "item": "zombiekit:aluminum_ingot"
+    },
+    "D": {
+      "item": "zombiekit:circuit_board"
+    },
+    "X": {
+      "item": "zombiekit:improved_freezing_charging_parts"
     }
   },
   "result": {
-    "item": "zombiekit:advanced_freezing_charging_parts"
+    "item": "zombiekit:advanced_freezing_charging_parts",
+    "count": 1
   }
 }

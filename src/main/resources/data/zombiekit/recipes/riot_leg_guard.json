@@ -1,7 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["XTX", "XNX", "R R"],
+  "pattern": ["XTX", "LNL", "R R"],
   "key": {
+    "L": { "item": "zombiekit:aluminum_ingot" },
     "X": { "item": "zombiekit:special_steel_sheet" },
     "T": { "item": "zombiekit:special_ceramics" },
     "N": { "item": "minecraft:netherite_ingot" },

@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,10 +56,44 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
             () -> level == null ? 0 : level.getGameTime(),
             () -> enabled() && level instanceof ServerLevel && !isRemoved(), this::setChanged);
     private LazyOptional<IEnergyStorage> energyCapability = LazyOptional.of(() -> energyStorage);
-    private final ItemStackHandler fuelSlot = new ItemStackHandler(1) {
+    private final ItemStackHandler fuelSlot = new ItemStackHandler(2) {
+        @Override
+        public int getSlotLimit(int slot) {
+            return 512;
+        }
+
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return stack.is(ZombieKitItems.ALCOHOL.get());
+            return slot == 0 && stack.is(ZombieKitItems.ALCOHOL.get());
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (stack.isEmpty())
+                return ItemStack.EMPTY;
+            if (slot < 0 || slot >= getSlots())
+                throw new IndexOutOfBoundsException("Slot " + slot + " not in valid range - [0," + getSlots() + ")");
+            if (!isItemValid(slot, stack))
+                return stack;
+
+            ItemStack existing = getStackInSlot(slot);
+            int currentCount = existing.isEmpty() ? 0 : existing.getCount();
+            if (!existing.isEmpty() && !ItemStack.isSameItemSameTags(existing, stack))
+                return stack;
+
+            int accepted = Math.min(stack.getCount(), getSlotLimit(slot) - currentCount);
+            if (accepted <= 0)
+                return stack;
+            if (!simulate) {
+                ItemStack result = existing.isEmpty() ? stack.copy() : existing.copy();
+                result.setCount(currentCount + accepted);
+                setStackInSlot(slot, result);
+            }
+            if (accepted == stack.getCount())
+                return ItemStack.EMPTY;
+            ItemStack remainder = stack.copy();
+            remainder.shrink(accepted);
+            return remainder;
         }
 
         @Override
@@ -154,9 +189,12 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
             return;
         if (burnTime == 0) {
             ItemStack fuel = fuelSlot.getStackInSlot(0);
-            if (!fuel.is(ZombieKitItems.ALCOHOL.get()))
+            ItemStack bottles = fuelSlot.getStackInSlot(1);
+            if (!fuel.is(ZombieKitItems.ALCOHOL.get()) || (!bottles.isEmpty()
+                    && (!bottles.is(Items.GLASS_BOTTLE) || bottles.getCount() >= fuelSlot.getSlotLimit(1))))
                 return;
             fuelSlot.extractItem(0, 1, false);
+            fuelSlot.setStackInSlot(1, new ItemStack(Items.GLASS_BOTTLE, bottles.getCount() + 1));
             burnTime = CommonConfig.GENERATOR_ALCOHOL_BURN_TIME.get();
         }
         if (energyStorage.generate(amount)) {
@@ -284,9 +322,11 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
 
     public void dropFuel() {
         if (level instanceof ServerLevel) {
-            ItemStack fuel = fuelSlot.extractItem(0, fuelSlot.getSlotLimit(0), false);
-            if (!fuel.isEmpty())
-                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), fuel);
+            for (int slot = 0; slot < fuelSlot.getSlots(); slot++) {
+                ItemStack stack = fuelSlot.extractItem(slot, fuelSlot.getSlotLimit(slot), false);
+                if (!stack.isEmpty())
+                    Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+            }
         }
     }
 
@@ -302,8 +342,12 @@ public class GeneratorBlockEntity extends BlockEntity implements MenuProvider, G
     @Override
     public void load(CompoundTag compoundTag) {
         super.load(compoundTag);
-        if (compoundTag.contains("Fuel"))
-            fuelSlot.deserializeNBT(compoundTag.getCompound("Fuel"));
+        if (compoundTag.contains("Fuel")) {
+            CompoundTag inventory = compoundTag.getCompound("Fuel").copy();
+            // Old saves contain a single fuel slot. Deserialize into the current layout.
+            inventory.putInt("Size", 2);
+            fuelSlot.deserializeNBT(inventory);
+        }
         burnTime = Math.max(0, compoundTag.getInt("BurnTime"));
         enabled = compoundTag.getBoolean("Enabled");
         energyStorage.load(compoundTag);

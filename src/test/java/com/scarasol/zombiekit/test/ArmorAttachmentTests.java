@@ -145,6 +145,22 @@ public class ArmorAttachmentTests {
         }
         test.assertTrue(parts.contains(ZombieKitItems.PRIMARY_LIGHT_WEIGHTED_GRIP.get().getDefaultInstance()),
                 "The parts tab should still contain weapon attachments");
+        List<String> order = parts.getDisplayItems().stream()
+                .map(stack -> ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath()).toList();
+        int slot = 9;
+        for (String function : List.of("charging", "battle")) {
+            for (String element : List.of("burning", "freezing", "electric")) {
+                for (String tier : List.of("primary", "improved", "advanced")) {
+                    String expected = tier + "_" + element + "_" + function + "_parts";
+                    test.assertTrue(order.get(slot++).equals(expected), "Unexpected position for " + expected);
+                }
+            }
+        }
+        List<String> guards = List.of("magazine_torso_guard", "magazine_upper_guard", "magazine_lower_guard",
+                "leather_torso_guard", "leather_upper_guard", "leather_lower_guard",
+                "sports_faceguard", "sports_torso_guard", "sports_upper_guard", "sports_lower_guard",
+                "riot_visor", "riot_suit_torso_guard", "riot_arm_guard", "riot_leg_guard");
+        test.assertTrue(order.subList(slot, slot + guards.size()).equals(guards), "Armor sets should stay together in equipment order");
         test.assertTrue(combat.contains(ZombieKitItems.STANDARD_TACTICAL_HELMET.get().getDefaultInstance()),
                 "The combat tab should still contain armor");
         test.succeed();
@@ -157,7 +173,10 @@ public class ArmorAttachmentTests {
                 Map.entry(ZombieKitItems.LEATHER_UPPER_GUARD, Items.LEATHER),
                 Map.entry(ZombieKitItems.SPORTS_FACEGUARD, ZombieKitItems.IRON_WIRE.get()),
                 Map.entry(ZombieKitItems.SPORTS_LOWER_GUARD, ZombieKitItems.PLASTICS.get()),
-                Map.entry(ZombieKitItems.RIOT_VISOR, ZombieKitItems.SPECIAL_STEEL_SHEET.get()),
+                Map.entry(ZombieKitItems.RIOT_VISOR, ZombieKitItems.ALUMINUM_INGOT.get()),
+                Map.entry(ZombieKitItems.RIOT_ARM_GUARD, ZombieKitItems.ALUMINUM_INGOT.get()),
+                Map.entry(ZombieKitItems.RIOT_SUIT_TORSO_GUARD, ZombieKitItems.SPECIAL_STEEL_SHEET.get()),
+                Map.entry(ZombieKitItems.RIOT_LEG_GUARD, ZombieKitItems.SPECIAL_STEEL_SHEET.get()),
                 Map.entry(ZombieKitItems.CORRECTIONS_STAB_VEST, ZombieKitItems.SPECIAL_STEEL_SHEET.get()),
                 Map.entry(ZombieKitItems.PAPER_MACHE_PLATE, Items.PAPER),
                 Map.entry(ZombieKitItems.WOVEN_BAMBOO_PLATE, Items.BAMBOO),

@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -111,6 +112,35 @@ public class BasicMedicineTests {
         test.assertTrue(analgesic.is(ZombieKitItems.SIMPLE_ANALGESIC.get()) && analgesic.getCount() == 1,
                 "A poppy and honey bottle should make one simple analgesic");
         test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void medicineRecipesKeepTheirCostTiers(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        ShapedRecipe painkiller = level.getRecipeManager().byKey(ZombieKitItems.PAINKILLER.getId())
+                .filter(ShapedRecipe.class::isInstance).map(ShapedRecipe.class::cast)
+                .orElseThrow();
+        ShapedRecipe medicalKit = level.getRecipeManager().byKey(ZombieKitItems.MEDICAL_KIT.getId())
+                .filter(ShapedRecipe.class::isInstance).map(ShapedRecipe.class::cast)
+                .orElseThrow();
+        test.assertTrue(painkiller.getResultItem(level.registryAccess()).getCount() == 1
+                        && countIngredient(painkiller, ZombieKitItems.PLASTICS.get().getDefaultInstance()) == 1
+                        && countIngredient(painkiller, ZombieKitItems.ACTIVATED_CARBON.get().getDefaultInstance()) == 1
+                        && countIngredient(painkiller, Items.CHARCOAL.getDefaultInstance()) == 0,
+                "Each painkiller dose should require a plastic cap and electrolyzer-produced activated carbon");
+        ItemStack painkillerStack = ZombieKitItems.PAINKILLER.get().getDefaultInstance();
+        ItemStack bandageStack = ZombieKitItems.BANDAGE.get().getDefaultInstance();
+        ItemStack plasticStack = ZombieKitItems.PLASTICS.get().getDefaultInstance();
+        test.assertTrue(countIngredient(medicalKit, painkillerStack) == 3
+                        && countIngredient(medicalKit, bandageStack) == 4
+                        && countIngredient(medicalKit, plasticStack) == 1
+                        && countIngredient(medicalKit, ZombieKitItems.CLOTH.get().getDefaultInstance()) == 1,
+                "A medical kit should require three painkillers, four bandages, one plastic and one cloth");
+        test.succeed();
+    }
+
+    private static int countIngredient(ShapedRecipe recipe, ItemStack stack) {
+        return (int) recipe.getIngredients().stream().filter(ingredient -> ingredient.test(stack)).count();
     }
 
     private static ItemStack craft(ServerLevel level, Item first, Item second) {

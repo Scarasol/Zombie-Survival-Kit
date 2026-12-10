@@ -28,9 +28,10 @@ public class GeneratorMenu extends AbstractContainerMenu {
 
     private final ContainerLevelAccess access;
     private final ContainerData data;
+    private final ItemStackHandler fuelSlot;
 
     public GeneratorMenu(int id, Inventory inventory, FriendlyByteBuf extraData) {
-        this(id, inventory, extraData.readBlockPos(), new ItemStackHandler(1), new SimpleContainerData(DATA_COUNT));
+        this(id, inventory, extraData.readBlockPos(), new ItemStackHandler(2), new SimpleContainerData(DATA_COUNT));
     }
 
     public GeneratorMenu(int id, Inventory inventory, GeneratorBlockEntity blockEntity) {
@@ -67,17 +68,34 @@ public class GeneratorMenu extends AbstractContainerMenu {
         super(ZombieKitMenus.GENERATOR_GUI.get(), id);
         this.access = ContainerLevelAccess.create(inventory.player.level(), pos);
         this.data = data;
-        this.addSlot(new SlotItemHandler(fuelSlot, 0, 15, 24) {
+        this.fuelSlot = fuelSlot;
+        this.addSlot(new SlotItemHandler(fuelSlot, 0, 29, 26) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ZombieKitItems.ALCOHOL.get());
             }
+
+            @Override
+            public int getMaxStackSize(ItemStack stack) {
+                return 512;
+            }
+        });
+        this.addSlot(new SlotItemHandler(fuelSlot, 1, 150, 76) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return false;
+            }
+
+            @Override
+            public int getMaxStackSize(ItemStack stack) {
+                return 512;
+            }
         });
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
-                this.addSlot(new Slot(inventory, column + (row + 1) * 9, 10 + column * 18, 93 + row * 18));
+                this.addSlot(new Slot(inventory, column + (row + 1) * 9, 10 + column * 18, 111 + row * 18));
         for (int column = 0; column < 9; column++)
-            this.addSlot(new Slot(inventory, column, 10 + column * 18, 151));
+            this.addSlot(new Slot(inventory, column, 10 + column * 18, 169));
         addDataSlots(data);
     }
 
@@ -146,12 +164,18 @@ public class GeneratorMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        if (index == 0) {
-            if (!moveItemStackTo(stack, 1, slots.size(), true))
+        if (index < 2) {
+            if (!moveItemStackTo(stack, 2, slots.size(), true))
                 return ItemStack.EMPTY;
+        } else if (stack.is(ZombieKitItems.ALCOHOL.get())) {
+            ItemStack remainder = fuelSlot.insertItem(0, stack.copy(), false);
+            int moved = stack.getCount() - remainder.getCount();
+            if (moved <= 0)
+                return ItemStack.EMPTY;
+            stack.shrink(moved);
         } else if (!moveItemStackTo(stack, 0, 1, false)) {
-            if (stack.is(ZombieKitItems.ALCOHOL.get()) || !(index < 28
-                    ? moveItemStackTo(stack, 28, slots.size(), false) : moveItemStackTo(stack, 1, 28, false)))
+            if (!(index < 29
+                    ? moveItemStackTo(stack, 29, slots.size(), false) : moveItemStackTo(stack, 2, 29, false)))
                 return ItemStack.EMPTY;
         }
         if (stack.isEmpty())

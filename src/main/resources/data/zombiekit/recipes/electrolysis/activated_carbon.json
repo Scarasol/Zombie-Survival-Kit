@@ -1,0 +1,7 @@
+{
+  "type": "zombiekit:electrolysis",
+  "ingredient": { "item": "minecraft:charcoal" },
+  "input_count": 4,
+  "results": [{ "item": "zombiekit:activated_carbon", "count": 2 }],
+  "processing_time": 100
+}
