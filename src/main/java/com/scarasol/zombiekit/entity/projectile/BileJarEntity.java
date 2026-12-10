@@ -1,6 +1,8 @@
 package com.scarasol.zombiekit.entity.projectile;
 
+import com.scarasol.sona.accessor.IGasMask;
 import com.scarasol.sona.init.SonaMobEffects;
+import com.scarasol.sona.init.SonaTags;
 import com.scarasol.zombiekit.init.ZombieKitEntities;
 import com.scarasol.zombiekit.init.ZombieKitItems;
 import net.minecraft.core.BlockPos;
@@ -11,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ItemSupplier;
@@ -78,6 +81,10 @@ public class BileJarEntity extends ModProjectile{
         Vec3 _center = new Vec3(x, y, z);
         List<LivingEntity> _entfound = level.getEntitiesOfClass(LivingEntity.class, new AABB(_center, _center).inflate(7 / 2d), e -> true).stream().sorted(Comparator.comparingDouble(_entcnd -> _entcnd.distanceToSqr(_center))).collect(Collectors.toList());
         for (LivingEntity entityiterator : _entfound) {
+            ItemStack helmet = entityiterator.getItemBySlot(EquipmentSlot.HEAD);
+            if (helmet.is(SonaTags.GAS_MASK) || (helmet.getItem() instanceof IGasMask gasMask && gasMask.isGasMask(entityiterator, helmet))) {
+                continue;
+            }
             entityiterator.addEffect(new MobEffectInstance(SonaMobEffects.CONFUSION.get(), 200, 0));
         }
         if (level instanceof ServerLevel serverLevel) {

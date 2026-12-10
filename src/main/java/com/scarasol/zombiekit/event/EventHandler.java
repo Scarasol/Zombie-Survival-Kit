@@ -1,6 +1,7 @@
 package com.scarasol.zombiekit.event;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.scarasol.sona.event.common.ChunkInfectionGetEvent;
 import com.scarasol.sona.init.SonaMobEffects;
 import com.scarasol.sona.manager.RustManager;
 import com.scarasol.sona.util.SonaRenderer;
@@ -102,21 +103,30 @@ public class EventHandler {
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof UvLampLevel level) {
+        if (event.phase == TickEvent.Phase.END && !event.level.isClientSide() && event.level instanceof UvLampLevel level) {
             level.getUvLampManager().tick();
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onChunkInfectionGet(ChunkInfectionGetEvent event) {
+        if (event.getState() == ChunkInfectionGetEvent.State.FULL
+                && event.getLevel() instanceof UvLampLevel level) {
+            event.setChunkInfection(level.getUvLampManager().getEffectiveInfection(event.getBlockPos(), event.getChunkInfection()));
         }
     }
 
     @SubscribeEvent
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof UvLampLevel level && event.getChunk() instanceof LevelChunk chunk) {
+        if (!event.getLevel().isClientSide() && event.getLevel() instanceof UvLampLevel level
+                && event.getChunk() instanceof LevelChunk chunk) {
             level.getUvLampManager().chunkLoaded(chunk.getPos(), event.isNewChunk());
         }
     }
 
     @SubscribeEvent
     public static void onChunkUnload(ChunkEvent.Unload event) {
-        if (event.getLevel() instanceof UvLampLevel level) {
+        if (!event.getLevel().isClientSide() && event.getLevel() instanceof UvLampLevel level) {
             level.getUvLampManager().chunkUnloaded(event.getChunk().getPos());
         }
     }

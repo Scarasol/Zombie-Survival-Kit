@@ -11,6 +11,7 @@
     "sbw.WarfarePlateImpactMixin",
     "AbstractArrowMixin",
     "EntityMixin",
+    "LevelMixin",
     "LightEngineMixin",
     "LivingEntityMixin",
     "PillagerMixin",

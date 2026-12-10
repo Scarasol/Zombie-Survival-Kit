@@ -70,6 +70,7 @@ public class UvLampEntity extends Mechanics implements GeoEntity, ThermalRegionP
     public static final EntityDataAccessor<Boolean> lightswitch =SynchedEntityData.defineId(UvLampEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final int RANGE = 6;
+    public static final int REPEL_RANGE = RANGE + 7;
     private int time;
     private boolean enabled;
     private ItemStack battery = ItemStack.EMPTY;
@@ -246,7 +247,7 @@ public class UvLampEntity extends Mechanics implements GeoEntity, ThermalRegionP
 
     public void searchUndead(){
         Vec3 _center = new Vec3(getX(), getY(), getZ());
-            List<Mob> entFound = new ArrayList<>(level().getEntitiesOfClass(Mob.class, new AABB(_center, _center).inflate(RANGE + 7, 4, RANGE + 7), e -> true));
+            List<Mob> entFound = new ArrayList<>(level().getEntitiesOfClass(Mob.class, new AABB(_center, _center).inflate(REPEL_RANGE, 4, REPEL_RANGE), e -> true));
         for (Mob entityIterator : entFound) {
             if (entityIterator.getMobType() == MobType.UNDEAD || CommonConfig.findIndex(ForgeRegistries.ENTITY_TYPES.getKey(entityIterator.getType()).toString(), CommonConfig.INFECTION_SOURCE_MOB.get()) != -1){
                 if (entityIterator.getType().is(ZombieKitTags.UV_RESISTANCE) || !entityIterator.hasLineOfSight(this))

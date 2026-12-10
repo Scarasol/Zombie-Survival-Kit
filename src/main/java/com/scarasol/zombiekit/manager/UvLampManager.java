@@ -10,6 +10,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.network.PacketDistributor;
@@ -21,18 +22,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class UvLampManager {
     private static final int REACH = UvLampEntity.RANGE + UvLightField.MAX_LIGHT - 1;
 
-    private final ServerLevel level;
+    private final Level level;
     private final Map<Integer, Lamp> lamps = new HashMap<>();
-    private final Map<Long, Set<Lamp>> nearbyLamps = new HashMap<>();
+    private final Map<Long, Set<Lamp>> nearbyLamps = new ConcurrentHashMap<>();
     private final Set<Lamp> dirtyLamps = new HashSet<>();
     private final Set<Long> dirtySections = new HashSet<>();
     private final Set<ChunkPos> legacyChunks = new HashSet<>();
 
-    public UvLampManager(ServerLevel level) {
+    public UvLampManager(Level level) {
         this.level = level;
     }
 
@@ -53,11 +55,41 @@ public class UvLampManager {
         Lamp lamp = new Lamp(origin);
         lamps.put(id, lamp);
         index(lamp, true);
-        dirtyLamps.add(lamp);
+        if (!level.isClientSide()) {
+            dirtyLamps.add(lamp);
+        }
     }
 
     public void remove(UvLampEntity entity) {
         remove(entity.getId());
+    }
+
+    public int getEffectiveInfection(BlockPos pos, int infection) {
+        Set<Lamp> nearby = nearbyLamps.get(ChunkPos.asLong(pos));
+        if (nearby == null || infection <= 0) {
+            return infection;
+        }
+        int result = infection;
+        for (Lamp lamp : nearby) {
+            result = Math.min(result, reduceInfection(pos, lamp.origin, infection));
+            if (result == 0) {
+                break;
+            }
+        }
+        return result;
+    }
+
+    private static int reduceInfection(BlockPos pos, BlockPos origin, int infection) {
+        double distanceSqr = origin.distSqr(pos);
+        int inner = UvLampEntity.RANGE;
+        int outer = UvLampEntity.REPEL_RANGE;
+        if (distanceSqr <= inner * inner) {
+            return 0;
+        }
+        if (distanceSqr >= outer * outer) {
+            return infection;
+        }
+        return (int) Math.round(infection * (Math.sqrt(distanceSqr) - inner) / (outer - inner));
     }
 
     public void blockChanged(BlockPos pos) {
@@ -108,7 +140,7 @@ public class UvLampManager {
             for (int z = (lamp.origin.getZ() - REACH) >> 4; z <= (lamp.origin.getZ() + REACH) >> 4; z++) {
                 long key = ChunkPos.asLong(x, z);
                 if (add) {
-                    nearbyLamps.computeIfAbsent(key, ignored -> new HashSet<>()).add(lamp);
+                    nearbyLamps.computeIfAbsent(key, ignored -> ConcurrentHashMap.newKeySet()).add(lamp);
                 } else {
                     Set<Lamp> nearby = nearbyLamps.get(key);
                     nearby.remove(lamp);
@@ -131,15 +163,18 @@ public class UvLampManager {
     }
 
     public void tick() {
-        clearLegacyBlocks();
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        clearLegacyBlocks(serverLevel);
         for (Lamp lamp : dirtyLamps) {
             if (lamp.rebuild) {
                 dirtySections.addAll(lamp.sections.keySet());
-                lamp.sections = UvLightField.build(level, lamp.origin, UvLampEntity.RANGE);
+                lamp.sections = UvLightField.build(serverLevel, lamp.origin, UvLampEntity.RANGE);
                 dirtySections.addAll(lamp.sections.keySet());
                 lamp.rebuild = false;
             } else {
-                dirtySections.addAll(UvLightField.update(level, lamp.origin, lamp.sections, lamp.changedBlocks));
+                dirtySections.addAll(UvLightField.update(serverLevel, lamp.origin, lamp.sections, lamp.changedBlocks));
             }
             lamp.changedBlocks.clear();
         }
@@ -184,7 +219,7 @@ public class UvLampManager {
 
         for (Map.Entry<ChunkPos, Map<Integer, DataLayer>> entry : changedChunks.entrySet()) {
             ChunkPos chunk = entry.getKey();
-            List<ServerPlayer> players = level.getChunkSource().chunkMap.getPlayers(chunk, false);
+            List<ServerPlayer> players = serverLevel.getChunkSource().chunkMap.getPlayers(chunk, false);
             if (!players.isEmpty()) {
                 UvLightPacket packet = new UvLightPacket(level.dimension().location(), chunk, false, entry.getValue());
                 for (ServerPlayer player : players) {
@@ -194,14 +229,14 @@ public class UvLampManager {
         }
     }
 
-    private void clearLegacyBlocks() {
+    private void clearLegacyBlocks(ServerLevel serverLevel) {
         if (legacyChunks.isEmpty()) {
             return;
         }
         List<ChunkPos> pending = legacyChunks.stream().limit(8).toList();
         legacyChunks.removeAll(pending);
         for (ChunkPos pos : pending) {
-            LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+            LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) {
                 continue;
             }

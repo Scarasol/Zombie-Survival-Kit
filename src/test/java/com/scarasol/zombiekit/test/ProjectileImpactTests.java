@@ -1,10 +1,15 @@
 package com.scarasol.zombiekit.test;
 
 import com.mojang.authlib.GameProfile;
+import com.scarasol.sona.init.SonaMobEffects;
+import com.scarasol.sona.init.SonaTags;
+import com.scarasol.zombiekit.entity.projectile.BileJarEntity;
 import com.scarasol.zombiekit.entity.projectile.FirecrackerEntity;
 import com.scarasol.zombiekit.entity.projectile.WrenchEntity;
 import com.scarasol.zombiekit.init.ZombieKitEntities;
 import com.scarasol.zombiekit.init.ZombieKitItems;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorLoadout;
+import com.scarasol.zombiekit.item.armor.attachment.ArmorSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -13,9 +18,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -76,6 +83,40 @@ public class ProjectileImpactTests {
         test.assertTrue(!projectile.isRemoved() && projectile.impacts == 1,
                 "A persistent projectile should remain after impact");
         projectile.discard();
+        test.succeed();
+    }
+
+    @GameTest(template = "shelter/touring_car")
+    public static void gasMasksProtectAgainstBile(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        BlockPos pos = new BlockPos(1, 1, 1);
+        Cow unprotected = test.spawn(EntityType.COW, pos);
+        Cow helmetOnly = test.spawn(EntityType.COW, pos);
+        Cow masked = test.spawn(EntityType.COW, pos);
+        Cow tagged = test.spawn(EntityType.COW, pos);
+        Cow heldMask = test.spawn(EntityType.COW, pos);
+
+        ItemStack helmet = ZombieKitItems.STANDARD_TACTICAL_HELMET.get().getDefaultInstance();
+        ItemStack mask = ZombieKitItems.HALF_RESPIRATOR.get().getDefaultInstance();
+        ItemStack protectedHelmet = helmet.copy();
+        ArmorLoadout.write(protectedHelmet, List.of(ArmorSlot.MASK.slotId()), mask);
+        helmetOnly.setItemSlot(EquipmentSlot.HEAD, helmet);
+        masked.setItemSlot(EquipmentSlot.HEAD, protectedHelmet);
+        heldMask.setItemSlot(EquipmentSlot.MAINHAND, mask.copy());
+        ItemStack taggedHelmet = Items.CARVED_PUMPKIN.getDefaultInstance();
+        test.assertTrue(taggedHelmet.is(SonaTags.GAS_MASK), "Expected the test gas mask tag");
+        tagged.setItemSlot(EquipmentSlot.HEAD, taggedHelmet);
+
+        BileJarEntity bileJar = new BileJarEntity(ZombieKitEntities.BILE_JAR.get(), level);
+        bileJar.doEffects(level, unprotected.getX(), unprotected.getY(), unprotected.getZ());
+        test.assertTrue(unprotected.hasEffect(SonaMobEffects.CONFUSION.get())
+                        && helmetOnly.hasEffect(SonaMobEffects.CONFUSION.get())
+                        && heldMask.hasEffect(SonaMobEffects.CONFUSION.get()),
+                "A regular helmet or held respirator should not prevent bile effects");
+        test.assertTrue(!masked.hasEffect(SonaMobEffects.CONFUSION.get())
+                        && !tagged.hasEffect(SonaMobEffects.CONFUSION.get()),
+                "Both fitted respirators and tagged gas masks should prevent bile effects");
+        List.of(unprotected, helmetOnly, masked, tagged, heldMask).forEach(Cow::discard);
         test.succeed();
     }
 
