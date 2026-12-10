@@ -38,16 +38,30 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class UvLampEntity extends Mechanics implements ThermalRegionProvider {
+public class UvLampEntity extends Mechanics implements GeoEntity, ThermalRegionProvider {
     public static final ResourceLocation LAMP = ThermalRegion.id("lamp");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+    }
 
     @Override
     public Iterable<ThermalRegion> getThermalRegions() {
-        float heat = isLightswitch() && isAlive() ? 0.4f * Math.min(1f, getPower() / 25f) : 0;
+        float heat = isLightswitch() && isAlive() ? 1.0f : 0;
         return java.util.List.of(new ThermalRegion(LAMP, heat));
     }
 
@@ -170,11 +184,10 @@ public class UvLampEntity extends Mechanics implements ThermalRegionProvider {
                 uvLampLevel.getUvLampManager().remove(this);
             this.discard();
             return InteractionResult.SUCCESS;
-        }else if (player.getMainHandItem().isEmpty() && !player.getOffhandItem().is(ZombieKitItems.WRENCH.get())){
+        }else {
             enabled = !enabled;
             return InteractionResult.SUCCESS;
         }
-        return InteractionResult.PASS;
     }
 
     @Override

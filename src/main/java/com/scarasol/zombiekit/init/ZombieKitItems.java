@@ -172,7 +172,7 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> SIMPLE_ANALGESIC = REGISTRY.register("simple_analgesic", () -> new SimpleAnalgesic(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> MEDICAL_KIT = REGISTRY.register("medical_kit", () -> new MedicalKit(new Item.Properties().durability(8)));
     public static final RegistryObject<Item> INFECTION_SUPPRESSANT = REGISTRY.register("infection_suppressant", () -> new InfectionSuppressant(new Item.Properties().stacksTo(16)));
-    public static final RegistryObject<Item> DUTY_INJECTOR = REGISTRY.register("duty_injector", () -> new DutyInjector(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> SPECIFIC_IMMUNOGLOBULIN = REGISTRY.register("specific_immunoglobulin", () -> new SpecificImmunoglobulin(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> SUSPICIOUS_DRUG = REGISTRY.register("suspicious_drug", () -> new SuspiciousDrug(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> MIRACLE = REGISTRY.register("miracle", () -> new Miracle(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
@@ -216,7 +216,8 @@ public class ZombieKitItems {
     public static final RegistryObject<Item> CHEMICAL_LANDMINE = block(ZombieKitBlocks.CHEMICAL_LANDMINE);
 
     public static final RegistryObject<Item> CHARGER = block(ZombieKitBlocks.CHARGER);
-    public static final RegistryObject<Item> ULTRA_WIDEBAND_RADAR = block(ZombieKitBlocks.ULTRA_WIDEBAND_RADAR);
+    public static final RegistryObject<Item> ULTRA_WIDEBAND_RADAR = REGISTRY.register("ultra_wideband_radar",
+            () -> new ZombieKitGeoBlockItem(ZombieKitBlocks.ULTRA_WIDEBAND_RADAR.get(), new Item.Properties()));
     public static final RegistryObject<Item> UV_LAMP = REGISTRY.register("uv_lamp", () -> new UvLamp(new Item.Properties().durability(20)));
 
     public static final RegistryObject<Item> INJECTOR = block(ZombieKitBlocks.INJECTOR);

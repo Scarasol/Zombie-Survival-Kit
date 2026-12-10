@@ -117,8 +117,13 @@ public class ArmorScreenSmoke {
             if (!(mc.screen instanceof ArmorWheelScreen)) throw new AssertionError("Multiple actions did not open wheel");
             Screenshot.grab(mc.gameDirectory,"zk-armor-wheel-disabled-cape.png",mc.getMainRenderTarget(),c->{});
             ZombieKitKeyMappings.ARMOR_WHEEL.setDown(false);
-            mc.setScreen(new EquipmentModificationScreen(EquipmentModificationScreen.Page.ARMOR));
-        } else if (stage==6) Screenshot.grab(mc.gameDirectory,"zk-armor-slot-label-size.png",mc.getMainRenderTarget(),c->{});
+            mc.setScreen(null);
+            if (!mc.player.getMainHandItem().isEmpty()) throw new AssertionError("Expected empty main hand");
+            KeyMapping.click(ZombieKitKeyMappings.MODIFICATION_GUI.getKey());
+        } else if (stage==6) {
+            if (!(mc.screen instanceof EquipmentModificationScreen)) throw new AssertionError("Equipment editor did not open with empty main hand");
+            Screenshot.grab(mc.gameDirectory,"zk-armor-slot-label-size.png",mc.getMainRenderTarget(),c->{});
+        }
         else if (stage==7) {
             mc.setScreen(null);
             List<Item> items = ZombieKitItems.REGISTRY.getEntries().stream()

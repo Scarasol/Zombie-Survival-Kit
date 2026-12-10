@@ -8,9 +8,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import software.bernie.geckolib.animatable.GeoBlockEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class UltraWidebandRadarBlockEntity extends BatteryDeviceBlockEntity {
+public class UltraWidebandRadarBlockEntity extends BatteryDeviceBlockEntity implements GeoBlockEntity {
 
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private boolean enabled;
     private int scanTime;
 
@@ -21,6 +26,15 @@ public class UltraWidebandRadarBlockEntity extends BatteryDeviceBlockEntity {
     public void toggle() {
         enabled = !enabled;
         setChanged();
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, UltraWidebandRadarBlockEntity blockEntity) {

@@ -18,9 +18,11 @@ import java.util.List;
 import java.util.Optional;
 
 public class GhillieCape implements ArmorEffect.Action, ArmorEffect.Tick, ArmorEffect.Camouflage {
+    private static final int FULL_CAMOUFLAGE_SCORE = 18;
+
     @Override
     public int camouflageScore(ItemStack stack) {
-        return 18;
+        return FULL_CAMOUFLAGE_SCORE;
     }
 
     public static boolean isSmeared(ItemStack stack) {

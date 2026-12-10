@@ -24,7 +24,6 @@ import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD, value = {Dist.CLIENT})
 public class ZombieKitKeyMappings {
-    public static final KeyMapping ARMOR_FITTING = new KeyMapping("key.zombiekit.armor_fitting", GLFW.GLFW_KEY_J, "key.categories.zombiekit");
     public static final KeyMapping ARMOR_WHEEL = new KeyMapping("key.zombiekit.armor_wheel", GLFW.GLFW_KEY_H, "key.categories.zombiekit");
 
     @SubscribeEvent
@@ -44,7 +43,6 @@ public class ZombieKitKeyMappings {
 
     @SubscribeEvent
     public static void registerKeyBindings(RegisterKeyMappingsEvent event) {
-        event.register(ARMOR_FITTING);
         event.register(ARMOR_WHEEL);
         event.register(EXO_SNEAK_MODE);
         event.register(EXO_REACTIVE_ARMOR);
@@ -71,15 +69,14 @@ public class ZombieKitKeyMappings {
             if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().player == null) return;
             if (!ARMOR_WHEEL.isDown()) wheelHeld = false;
             if (Minecraft.getInstance().screen == null) {
-                if (ARMOR_FITTING.consumeClick())
-                    Minecraft.getInstance().setScreen(new EquipmentModificationScreen(EquipmentModificationScreen.Page.ARMOR));
-                else if (ARMOR_WHEEL.consumeClick()) {
+                if (MODIFICATION_GUI.consumeClick()) {
+                    EquipmentModificationScreen.Page page = Minecraft.getInstance().player.getMainHandItem().getItem() instanceof ModifiableWeapon
+                            ? EquipmentModificationScreen.Page.WEAPON : EquipmentModificationScreen.Page.ARMOR;
+                    Minecraft.getInstance().setScreen(new EquipmentModificationScreen(page));
+                } else if (ARMOR_WHEEL.consumeClick()) {
                     if (!wheelHeld) ArmorWheelScreen.onWheelPress(Minecraft.getInstance());
                     wheelHeld = ARMOR_WHEEL.isDown();
                     while (ARMOR_WHEEL.consumeClick()) { /* 丢弃本次长按的重复输入。 */ }
-                } else if (MODIFICATION_GUI.consumeClick()) {
-                    if (Minecraft.getInstance().player.getMainHandItem().getItem() instanceof ModifiableWeapon)
-                        Minecraft.getInstance().setScreen(new EquipmentModificationScreen(EquipmentModificationScreen.Page.WEAPON));
                 } else if (CHARGING_PARTS.consumeClick())
                     NetworkHandler.PACKET_HANDLER.sendToServer(new KeyBindPacket(7));
                 else if (FLAMETHROWER_RELOAD.consumeClick())

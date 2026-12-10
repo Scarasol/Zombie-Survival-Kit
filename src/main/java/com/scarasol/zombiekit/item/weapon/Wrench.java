@@ -43,6 +43,11 @@ public class Wrench extends Item {
     }
 
     @Override
+    public boolean onDroppedByPlayer(ItemStack itemStack, Player player) {
+        return !player.getOffhandItem().is(this);
+    }
+
+    @Override
     public int getUseDuration(ItemStack itemstack) {
         return 72000;
     }

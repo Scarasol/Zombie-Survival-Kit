@@ -32,7 +32,7 @@ public class TacticalArmor extends CamouflageArmor implements ArmorAttachmentHos
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, level, lines, flag);
-        lines.add(Component.translatable("item.zombiekit.modification", Component.keybind("key.zombiekit.armor_fitting")));
+        lines.add(Component.translatable("item.zombiekit.modification", Component.keybind("key.zombiekit.modification_gui")));
     }
 
     @Override

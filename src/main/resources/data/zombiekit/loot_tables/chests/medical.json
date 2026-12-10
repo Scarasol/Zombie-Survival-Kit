@@ -110,7 +110,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "zombiekit:duty_injector",
+          "name": "zombiekit:specific_immunoglobulin",
           "weight": 3
         }
       ]

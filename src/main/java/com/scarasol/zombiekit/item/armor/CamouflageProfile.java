@@ -8,16 +8,47 @@ import com.scarasol.zombiekit.item.armor.attachment.GhillieCape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-public record CamouflageProfile(double score, boolean smearedCape) {
+public record CamouflageProfile(double score, double undeadScore) {
+    private static final int HIGH_TERRAIN_SCORE = 44;
+    private static final int UNIVERSAL_SCORE = 28;
+    private static final int DIM_LIGHT_BLACK_SCORE = 24;
+    private static final int MISMATCHED_GHILLIE_SCORE = 6;
+    private static final int CROUCH_BONUS = 10;
+    private static final double SPRINT_MULTIPLIER = 0.55;
+
     public static CamouflageProfile read(Player player) {
+        int attachments = 0;
+        int ghillie = 0;
+        int capeCount = 0;
+        boolean hasAttachmentSource = false;
+        if (ArmorLoadout.hasAttachments(player)) {
+            for (ArmorLoadout.Entry entry : ArmorLoadout.slots(player)) {
+                if (!(entry.stack().getItem() instanceof ArmorAttachment part)) continue;
+                for (ArmorEffect effect : part.getEffects(entry.stack())) {
+                    if (effect instanceof GhillieCape cape) {
+                        int capeScore = cape.camouflageScore(entry.stack());
+                        if (GhillieCape.isSmeared(entry.stack())) {
+                            return new CamouflageProfile(0, adjustedScore(player, HIGH_TERRAIN_SCORE + capeScore, true));
+                        }
+                        ghillie += capeScore;
+                        capeCount++;
+                    } else if (effect instanceof ArmorEffect.Camouflage camouflage) {
+                        int contribution = camouflage.camouflageScore(entry.stack());
+                        attachments += contribution;
+                        hasAttachmentSource |= contribution > 0;
+                    }
+                }
+            }
+        }
         Camouflage head = Camouflage.of(player.getItemBySlot(EquipmentSlot.HEAD));
         Camouflage chest = Camouflage.of(player.getItemBySlot(EquipmentSlot.CHEST));
         Camouflage legs = Camouflage.of(player.getItemBySlot(EquipmentSlot.LEGS));
@@ -26,27 +57,22 @@ public record CamouflageProfile(double score, boolean smearedCape) {
         int chestScore = terrain.score(chest);
         double pattern = (2 * terrain.score(head) + 4 * chestScore
                 + 3 * terrain.score(legs) + terrain.score(feet)) / 10.0;
-        int attachments = 0;
-        boolean hasSource = pattern > 0;
-        boolean smearedCape = false;
-        if (ArmorLoadout.hasAttachments(player)) {
-            for (ArmorLoadout.Entry entry : ArmorLoadout.slots(player)) {
-                if (!(entry.stack().getItem() instanceof ArmorAttachment part)) continue;
-                for (ArmorEffect effect : part.getEffects(entry.stack())) {
-                    if (effect instanceof ArmorEffect.Camouflage camouflage) {
-                        int contribution = effect instanceof GhillieCape && chestScore == 0
-                                ? 6 : camouflage.camouflageScore(entry.stack());
-                        attachments += contribution;
-                        hasSource |= contribution > 0;
-                    }
-                    if (effect instanceof GhillieCape) smearedCape |= GhillieCape.isSmeared(entry.stack());
-                }
-            }
-        }
-        double score = pattern + attachments;
-        if (player.isSprinting()) score *= 0.55;
-        else if (hasSource && player.isCrouching()) score += 10;
-        return new CamouflageProfile(Mth.clamp(score, 0, 80), smearedCape);
+        if (chestScore == 0) ghillie = MISMATCHED_GHILLIE_SCORE * capeCount;
+        boolean hasSource = pattern > 0 || hasAttachmentSource;
+        double score = adjustedScore(player, pattern + attachments, hasSource);
+        double undeadScore = adjustedScore(player, pattern + attachments + ghillie, hasSource || ghillie > 0);
+        return new CamouflageProfile(score, undeadScore);
+    }
+
+    public double scoreFor(Mob observer) {
+        return observer.getMobType() == MobType.UNDEAD || observer.getType().is(ZombieKitTags.UNDEAD)
+                ? undeadScore : score;
+    }
+
+    private static double adjustedScore(Player player, double score, boolean hasSource) {
+        if (player.isSprinting()) score *= SPRINT_MULTIPLIER;
+        else if (hasSource && player.isCrouching()) score += CROUCH_BONUS;
+        return Math.max(0, score);
     }
 
     private record Terrain(boolean desert, boolean forest, boolean snow, int light) {
@@ -89,11 +115,11 @@ public record CamouflageProfile(double score, boolean smearedCape) {
         int score(Camouflage color) {
             return switch (color) {
                 case STANDARD -> 0;
-                case UNIVERSAL -> 28;
-                case DESERT -> desert ? 44 : 0;
-                case FOREST -> forest ? 44 : 0;
-                case SNOW -> snow ? 44 : 0;
-                case BLACK -> light <= 4 ? 44 : light <= 7 ? 24 : 0;
+                case UNIVERSAL -> UNIVERSAL_SCORE;
+                case DESERT -> desert ? HIGH_TERRAIN_SCORE : 0;
+                case FOREST -> forest ? HIGH_TERRAIN_SCORE : 0;
+                case SNOW -> snow ? HIGH_TERRAIN_SCORE : 0;
+                case BLACK -> light <= 4 ? HIGH_TERRAIN_SCORE : light <= 7 ? DIM_LIGHT_BLACK_SCORE : 0;
             };
         }
     }

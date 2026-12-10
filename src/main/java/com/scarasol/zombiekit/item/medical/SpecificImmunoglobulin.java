@@ -18,10 +18,10 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 import java.util.List;
 
-public class DutyInjector extends Item {
+public class SpecificImmunoglobulin extends Item {
     private static final int IMMUNITY_TICKS = 600;
 
-    public DutyInjector(Properties properties) {
+    public SpecificImmunoglobulin(Properties properties) {
         super(properties);
     }
 
@@ -62,7 +62,7 @@ public class DutyInjector extends Item {
 
     @Override
     public void appendHoverText(ItemStack itemStack, @Nullable Level world, List<Component> list, TooltipFlag flag) {
-        list.add(Component.translatable("item.zombiekit.duty_injector.description"));
-        list.add(Component.translatable("item.zombiekit.duty_injector.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        list.add(Component.translatable("item.zombiekit.specific_immunoglobulin.description"));
+        list.add(Component.translatable("item.zombiekit.specific_immunoglobulin.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
     }
 }

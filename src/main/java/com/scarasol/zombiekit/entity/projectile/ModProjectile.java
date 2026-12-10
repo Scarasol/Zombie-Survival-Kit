@@ -47,14 +47,18 @@ public abstract class ModProjectile extends AbstractArrow implements ItemSupplie
 
     @Override
     public void onHitEntity(EntityHitResult entityHitResult) {
+        if (isRemoved()) return;
         super.onHitEntity(entityHitResult);
         doEffects(level(), getX(), getY(), getZ());
+        if (noGround) discard();
     }
 
     @Override
     public void onHitBlock(BlockHitResult blockHitResult) {
+        if (isRemoved()) return;
         super.onHitBlock(blockHitResult);
         doEffects(level(), getX(), getY(), getZ());
+        if (noGround) discard();
     }
 
     public abstract void doEffects(Level level, double x, double y, double z);

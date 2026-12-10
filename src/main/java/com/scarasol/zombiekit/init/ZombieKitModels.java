@@ -59,7 +59,6 @@ public class ZombieKitModels {
         event.registerLayerDefinition(BombSuitModel.LAYER_LOCATION, BombSuitModel::createBodyLayer);
         event.registerLayerDefinition(DroneModel.LAYER_LOCATION, DroneModel::createBodyLayer);
         event.registerLayerDefinition(ExoSuitModel.LAYER_LOCATION, ExoSuitModel::createBodyLayer);
-        event.registerLayerDefinition(UVlampModel.LAYER_LOCATION, UVlampModel::createBodyLayer);
         event.registerLayerDefinition(FlaresModel.LAYER_LOCATION, FlaresModel::createBodyLayer);
         event.registerLayerDefinition(SkiingSuitModel.LAYER_LOCATION, SkiingSuitModel::createBodyLayer);
     }

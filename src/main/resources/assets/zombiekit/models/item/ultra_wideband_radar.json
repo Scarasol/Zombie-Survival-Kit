@@ -1,6 +1,12 @@
 {
-  "parent": "item/generated",
-  "textures": {
-    "layer0": "zombiekit:item/ultrawidebandradar"
+  "parent": "builtin/entity",
+  "display": {
+    "gui": { "rotation": [12, 157, 0], "translation": [-1.8, -7.9, 0], "scale": [0.89, 0.89, 0.89] },
+    "ground": { "scale": [0.5, 0.5, 0.5] },
+    "fixed": { "rotation": [0, 180, 0], "translation": [0, -6, 0] },
+    "thirdperson_righthand": { "rotation": [80, 12, 0], "translation": [1.8, 1.6, -3], "scale": [0.52, 0.52, 0.52] },
+    "thirdperson_lefthand": { "rotation": [80, 12, 0], "translation": [1.8, 1.6, -3], "scale": [0.52, 0.52, 0.52] },
+    "firstperson_righthand": { "rotation": [8, 150, 0], "translation": [1.0, -5.0, -0.25], "scale": [0.64, 0.64, 0.64] },
+    "firstperson_lefthand": { "rotation": [8, 150, 0], "translation": [1.0, -5.0, -0.25], "scale": [0.64, 0.64, 0.64] }
   }
 }

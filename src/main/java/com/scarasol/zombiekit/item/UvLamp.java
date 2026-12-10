@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-public class UvLamp extends Item {
+public class UvLamp extends ZombieKitGeoItem {
     public UvLamp(Properties properties) {
         super(properties);
     }

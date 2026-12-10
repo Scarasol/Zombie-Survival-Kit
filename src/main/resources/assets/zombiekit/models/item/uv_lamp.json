@@ -1,6 +1,12 @@
 {
-  "parent": "item/generated",
-  "textures": {
-    "layer0": "zombiekit:item/uv_lamp"
+  "parent": "builtin/entity",
+  "display": {
+    "gui": { "rotation": [12, 150, 0], "translation": [0.8, -6.9, 0], "scale": [0.30, 0.30, 0.30] },
+    "ground": { "scale": [0.25, 0.25, 0.25] },
+    "fixed": { "translation": [0, -6, 0], "scale": [0.33, 0.33, 0.33] },
+    "thirdperson_righthand": { "rotation": [78, 0, -24], "translation": [-1.5, 0, -3.3], "scale": [0.30, 0.30, 0.30] },
+    "thirdperson_lefthand": { "rotation": [78, 0, -24], "translation": [-1.5, 0, -3.3], "scale": [0.30, 0.30, 0.30] },
+    "firstperson_righthand": { "rotation": [6, 150, -18], "translation": [6.2, -7.8, -1], "scale": [0.32, 0.32, 0.32] },
+    "firstperson_lefthand": { "rotation": [6, 150, -18], "translation": [6.2, -7.8, -1], "scale": [0.32, 0.32, 0.32] }
   }
 }

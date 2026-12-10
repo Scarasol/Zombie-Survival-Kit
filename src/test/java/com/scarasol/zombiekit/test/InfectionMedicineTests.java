@@ -95,12 +95,12 @@ public class InfectionMedicineTests {
     }
 
     @GameTest(template = "shelter/touring_car")
-    public static void dutyInjectorGrantsImmunityWithoutStacking(GameTestHelper test) {
+    public static void immunoglobulinGrantsImmunityWithoutStacking(GameTestHelper test) {
         ServerLevel level = test.getLevel();
-        FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "DutyInjectorTest"));
+        FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "ImmunoglobulinTest"));
         ILivingEntityAccessor infection = (ILivingEntityAccessor) player;
         MobEffect immunity = SonaMobEffects.IMMUNITY.get();
-        Item injector = ZombieKitItems.DUTY_INJECTOR.get();
+        Item injector = ZombieKitItems.SPECIFIC_IMMUNOGLOBULIN.get();
         ItemStack doses = new ItemStack(injector, 3);
         player.setItemInHand(InteractionHand.MAIN_HAND, doses);
         InfectionManager.setInfection(infection, 20);
@@ -153,7 +153,7 @@ public class InfectionMedicineTests {
         boolean infectionOpen = CommonConfig.INFECTION_OPEN.get();
         try {
             CommonConfig.INFECTION_OPEN.set(false);
-            for (Item item : new Item[]{ZombieKitItems.INFECTION_SUPPRESSANT.get(), ZombieKitItems.DUTY_INJECTOR.get()}) {
+            for (Item item : new Item[]{ZombieKitItems.INFECTION_SUPPRESSANT.get(), ZombieKitItems.SPECIFIC_IMMUNOGLOBULIN.get()}) {
                 ItemStack dose = new ItemStack(item);
                 player.setItemInHand(InteractionHand.MAIN_HAND, dose);
                 test.assertTrue(item.use(level, player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.FAIL,
@@ -174,7 +174,7 @@ public class InfectionMedicineTests {
         ServerLevel level = test.getLevel();
         RecipeManager recipes = level.getRecipeManager();
         Item suppressant = ZombieKitItems.INFECTION_SUPPRESSANT.get();
-        Item injector = ZombieKitItems.DUTY_INJECTOR.get();
+        Item injector = ZombieKitItems.SPECIFIC_IMMUNOGLOBULIN.get();
         NonNullList<ItemStack> inputs = NonNullList.withSize(4, ItemStack.EMPTY);
         inputs.set(0, new ItemStack(Items.BLUE_ORCHID));
         inputs.set(3, new ItemStack(ZombieKitItems.ALCOHOL.get()));
@@ -189,7 +189,7 @@ public class InfectionMedicineTests {
         test.assertTrue(!recipe.matches(oldGrid, level), "The old mushroom recipe should not make suppressant");
         test.assertTrue(recipes.getAllRecipesFor(RecipeType.CRAFTING).stream()
                 .noneMatch(candidate -> candidate.getResultItem(level.registryAccess()).is(injector)),
-                "The duty injector should not be craftable");
+                "The specific immunoglobulin should not be craftable");
 
         LootTable medical = level.getServer().getLootData().getLootTable(new ResourceLocation("zombiekit", "chests/medical"));
         LootParams params = new LootParams.Builder(level)

@@ -2,6 +2,7 @@ package com.scarasol.zombiekit.init;
 
 import com.scarasol.zombiekit.block.entity.MortarRackBlockEntity;
 import com.scarasol.zombiekit.block.entity.GeneratorBlockEntity;
+import com.scarasol.zombiekit.block.entity.UltraWidebandRadarBlockEntity;
 import com.scarasol.zombiekit.client.model.ZombieKitGeoBlockModel;
 import com.scarasol.zombiekit.client.renderer.*;
 import com.scarasol.zombiekit.item.armor.attachment.GhillieCape;
@@ -33,6 +34,7 @@ public class ZombieKitEntityRenderers {
         event.registerBlockEntityRenderer((BlockEntityType<MortarRackBlockEntity>)ZombieKitBlockEntities.MORTAR_RACK.get(), context -> new ZombieKitGeoBlockRenderer<>(new ZombieKitGeoBlockModel<>()));
         event.registerBlockEntityRenderer((BlockEntityType<GeneratorBlockEntity>)ZombieKitBlockEntities.GENERATOR.get(), context -> new ZombieKitGeoBlockRenderer<>(new ZombieKitGeoBlockModel<>()));
         event.registerBlockEntityRenderer(ZombieKitBlockEntities.ELECTROLYZER.get(), context -> new ElectrolyzerRenderer());
+        event.registerBlockEntityRenderer((BlockEntityType<UltraWidebandRadarBlockEntity>) ZombieKitBlockEntities.ULTRA_WIDEBAND_RADAR.get(), context -> new UltraWidebandRadarRenderer());
         registerWornAttachmentRenderers();
     }
 

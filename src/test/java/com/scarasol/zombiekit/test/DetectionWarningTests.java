@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
@@ -89,17 +90,27 @@ public class DetectionWarningTests {
         ItemStack cape = ZombieKitItems.GHILLIE_CAPE.get().getDefaultInstance();
         cape.getOrCreateTag().putBoolean("Smeared", true);
         ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), cape);
-        test.assertTrue(CamouflageProfile.read(player).score() == 28, "Three riot pieces should cancel the cape's bonus");
+        CamouflageProfile smeared = CamouflageProfile.read(player);
+        test.assertTrue(smeared.score() == 0, "A smeared cape should clear camouflage against ordinary mobs");
+        test.assertTrue(smeared.undeadScore() == 62 && CamouflageScore.getEffectiveScore(zombie, player) == 62,
+                "A smeared cape should use the high terrain score plus the full cape bonus, ignoring riot penalties");
+        Cow cow = EntityType.COW.create(level);
+        test.assertTrue(cow != null && CamouflageScore.getEffectiveScore(cow, player) == 0,
+                "A non-undead observer should receive no camouflage from a smeared cape");
+        test.assertTrue(CamouflageScore.canAcquire(zombie, player) && !conditions.test(zombie, player),
+                "A smeared cape should shorten acquisition range without blocking undead targeting");
+        zombie.setPos(player.getX() + 2, player.getY(), player.getZ());
+        test.assertTrue(conditions.test(zombie, player), "Undead should still detect a smeared player at close range");
+        zombie.setTarget(player);
+        test.assertTrue(zombie.getTarget() == player, "A smeared cape should not cancel the target change");
         player.setPose(Pose.CROUCHING);
-        test.assertTrue(CamouflageProfile.read(player).score() == 38, "Crouching should add ten points");
+        CamouflageProfile crouching = CamouflageProfile.read(player);
+        test.assertTrue(crouching.score() == 0 && crouching.undeadScore() == 72,
+                "Crouching should only increase undead camouflage");
         player.setSprinting(true);
-        test.assertTrue(Math.abs(CamouflageProfile.read(player).score() - 15.4) < 0.001, "Sprinting should scale the score");
-        player.tickCount++;
-        zombie.setTarget(player);
-        test.assertTrue(zombie.getTarget() == null, "A smeared cape should block proactive undead targeting");
-        zombie.setLastHurtByMob(player);
-        zombie.setTarget(player);
-        test.assertTrue(zombie.getTarget() == player, "A direct provocation should still permit retaliation");
+        CamouflageProfile sprinting = CamouflageProfile.read(player);
+        test.assertTrue(sprinting.score() == 0 && Math.abs(sprinting.undeadScore() - 34.1) < 0.001,
+                "Sprinting should scale only the undead camouflage score");
         zombie.discard();
         test.succeed();
     }
@@ -120,6 +131,8 @@ public class DetectionWarningTests {
 
         ItemStack chest = ZombieKitItems.STANDARD_TACTICAL_CHESTPLATE.get().getDefaultInstance();
         ItemStack cape = ZombieKitItems.GHILLIE_CAPE.get().getDefaultInstance();
+        ItemStack smearedCape = cape.copy();
+        smearedCape.getOrCreateTag().putBoolean("Smeared", true);
         player.setItemSlot(EquipmentSlot.CHEST, chest);
         test.succeedWhen(() -> {
             test.assertTrue(level.getMaxLocalRawBrightness(eye) >= 8, "Expected bright light at the player's eyes");
@@ -129,13 +142,27 @@ public class DetectionWarningTests {
                 test.assertTrue(CamouflageProfile.read(player).score() == 0, color + " should score zero in a mismatch");
 
                 ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), cape);
-                test.assertTrue(CamouflageProfile.read(player).score() == 6, color + " cape should add six in a mismatch");
+                CamouflageProfile profile = CamouflageProfile.read(player);
+                test.assertTrue(profile.score() == 0 && profile.undeadScore() == 6,
+                        color + " cape should add six only for undead observers in a mismatch");
+                ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), smearedCape);
+                CamouflageProfile smeared = CamouflageProfile.read(player);
+                test.assertTrue(smeared.score() == 0 && smeared.undeadScore() == 62,
+                        color + " and mismatched terrain should not reduce the smeared cape score");
             }
             Camouflage.STANDARD.apply(chest);
-            test.assertTrue(CamouflageProfile.read(player).score() == 6, "Cape on a standard chestplate should add six");
+            CamouflageProfile smeared = CamouflageProfile.read(player);
+            test.assertTrue(smeared.score() == 0 && smeared.undeadScore() == 62,
+                    "Unpainted armor should not reduce the smeared cape score");
+            ArmorLoadout.write(chest, List.of(ArmorSlot.VEST.slotId()), cape);
+            CamouflageProfile standard = CamouflageProfile.read(player);
+            test.assertTrue(standard.score() == 0 && standard.undeadScore() == 6,
+                    "Cape on a standard chestplate should add six only for undead observers");
             Camouflage.UNIVERSAL.apply(chest);
-            test.assertTrue(Math.abs(CamouflageProfile.read(player).score() - 29.2) < 0.001,
-                    "Universal chestplate should add 11.2 and its cape should add 18");
+            CamouflageProfile universal = CamouflageProfile.read(player);
+            test.assertTrue(Math.abs(universal.score() - 11.2) < 0.001
+                    && Math.abs(universal.undeadScore() - 29.2) < 0.001,
+                    "Universal chestplate should add 11.2, with the ghillie bonus applying only to undead");
         });
     }
 

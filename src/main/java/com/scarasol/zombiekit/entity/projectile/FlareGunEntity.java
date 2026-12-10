@@ -63,6 +63,7 @@ public class FlareGunEntity extends ModProjectile {
     @Override
     public void tick() {
         super.tick();
+        if (isRemoved()) return;
         if (life > 20){
             doEffects(level(), getX(), getY(), getZ());
             this.discard();
